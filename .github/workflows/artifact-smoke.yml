@@ -1,0 +1,36 @@
+name: Knowledge Studio artifact smoke test
+on:
+  push:
+    branches: [test/chat-cloud-smoke]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original artifacts
+        working-directory: releases
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          for p in sorted(Path('.').glob('*')):
+              if p.suffix not in ('.zip', '.apk'):
+                  continue
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None, f'CRC failure: {p}'
+                  print(f'PASS {p.name}: {len(z.namelist())} entries')
+                  if p.suffix == '.apk':
+                      assert 'AndroidManifest.xml' in z.namelist()
+                  if p.name.endswith('Web-Production.zip'):
+                      assert any(n.endswith('.html') for n in z.namelist())
+                      print('Web production:', z.namelist())
+          for p in Path('.').glob('*.html'):
+              text=p.read_text(encoding='utf-8')
+              assert '<html' in text.lower() and '</html>' in text.lower()
+              print(f'PASS HTML structure: {p.name}')
+          PY
