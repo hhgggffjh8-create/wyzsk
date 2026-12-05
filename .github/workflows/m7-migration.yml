@@ -1,0 +1,184 @@
+name: M7 modular web and offline validation
+on:
+  push:
+    branches: [test/chat-cloud-smoke]
+    paths: ['.github/workflows/m7-migration.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild exact M7 candidate from VS36
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib,json,struct,zlib
+          raw=Path('releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='616718887a6561bf0a117353d2450bcc788e59ee834288edf6614c49188972e4'
+          out=Path('m7');(out/'styles').mkdir(parents=True);(out/'runtime').mkdir();(out/'modules').mkdir()
+          head,body=raw.split(b'<script>\n',1);scr,tail=body.rsplit(b'</script>',1)
+          for i,m in enumerate(re.finditer(rb'<style\b([^>]*)>(.*?)</style\s*>',head,re.S|re.I),1):
+              attrs,css=m.group(1),m.group(2);ident=re.search(rb'\bid=["\']([^"\']+)',attrs)
+              name=f'{i:03d}-{ident.group(1).decode() if ident else "base"}.css'
+              (out/'styles'/name).write_bytes(css)
+              head=head.replace(m.group(0),b'<link rel="stylesheet" href="styles/'+name.encode()+b'"'+attrs+b'>',1)
+          script=scr.decode()
+          changes=[
+          ("let u42Mode='select',u42Last='',u42Pin=false,u42Closed='',u42Type='text',u42Menu=null;", "let u42Mode='select',u42Last='',u42Pin=false,u42Closed='',u42Type='text',u42Menu=null,u42MenuOwner=null;"),
+          ("function u42Dismiss(){u42Menu?.remove();u42Menu=null}", "function u42Dismiss(){u42Menu?.remove();u42Menu=null;if(u42MenuOwner){u42MenuOwner.setAttribute('aria-expanded','false');u42MenuOwner=null}}"),
+          ("document.body.append(menu);u42Menu=menu;const a=anchor?.getBoundingClientRect()", "document.body.append(menu);u42Menu=menu;u42MenuOwner=anchor||null;if(anchor){anchor.setAttribute('aria-haspopup','menu');anchor.setAttribute('aria-expanded','true')}const a=anchor?.getBoundingClientRect()"),
+          ("function u42SetMode(mode,type='text'){if(ux11Inline)","function u42SetMode(mode,type='text'){u42Dismiss();if(ux11Inline)"),
+          ("u42Mode==='create'),text=u42Btn('text','文字'", "u42Mode==='create'&&u42Type!=='text'),text=u42Btn('text','文字'"),
+          ("document.addEventListener('pointerdown',e=>{if(u42Menu&&!u42Menu.contains(e.target)&&!e.target.closest('.u42btn'))u42Dismiss()},true);", "document.addEventListener('pointerdown',e=>{if(u42Menu&&!u42Menu.contains(e.target)&&!u42MenuOwner?.contains(e.target))u42Dismiss()},true);"),
+          ("const u42Center=renderCenter;renderCenter=function(){if((u42Mode", "const u42Center=renderCenter;renderCenter=function(){u42Dismiss();if((u42Mode"),
+          ("function go(s){if(preview)","function go(s){u42Dismiss();if(preview)"),
+          ]
+          for a,b in changes:
+              assert script.count(a)==1,a
+              script=script.replace(a,b,1)
+          anchor="document.addEventListener('pointerdown',e=>{if(u42Menu&&!u42Menu.contains(e.target)&&!u42MenuOwner?.contains(e.target))u42Dismiss()},true);"
+          script=script.replace(anchor,anchor+"\ndocument.addEventListener('click',e=>{if(u42Menu&&u42MenuOwner?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();u42Dismiss()}},true);",1)
+          modules=[]
+          def src(start,n):return raw[start:start+n].decode()
+          def put(name,body):
+              (out/'modules'/(name+'.mjs')).write_text(body);modules.append(name)
+          def split(s,marker,name,transform,bridge):
+              global script
+              a,b=s.split(marker,1);assert script.count(s)==1,name
+              put(name,transform(a));script=script.replace(s,bridge+'\n'+marker+b,1)
+          split(src(1951240,1801),'const ksFaults=','faults',lambda s:s.replace('function ksCreateFaultJournal','export function ksCreateFaultJournal',1),'function ksCreateFaultJournal(...args){return __ksM.ksCreateFaultJournal(...args)}')
+          split(src(1953041,1760),'const ksCoreEvents=','events',lambda s:s.replace('function ksCreateEventBus(){','export function ksCreateEventBus(ksFaults){',1),'function ksCreateEventBus(){return __ksM.ksCreateEventBus(ksFaults)}')
+          split(src(1954801,2601),'const ksSessionState=','state',lambda s:s.replace('function ksCreateStateStore(bus=ksCreateEventBus())','export function ksCreateStateStore(bus)',1),'function ksCreateStateStore(bus=ksCreateEventBus()){return __ksM.ksCreateStateStore(bus)}')
+          split(src(1962788,2377),'const ksTasks=','scheduler',lambda s:s.replace('function ksCreateScheduler(limit=2,capacity=64)','export function ksCreateScheduler(ksFaults,limit=2,capacity=64)',1),'function ksCreateScheduler(limit=2,capacity=64){return __ksM.ksCreateScheduler(ksFaults,limit,capacity)}')
+          split(src(1965165,2648),'const u90Registry=','registry',lambda s:s.replace('function u90CreateRegistry(gate=()=>{},bus=ksCreateEventBus())','export function u90CreateRegistry(gate,bus)',1),'function u90CreateRegistry(gate=()=>{},bus=ksCreateEventBus()){return __ksM.u90CreateRegistry(gate,bus)}')
+          s=src(2473670,1495);assert script.count(s)==1
+          put('platform',re.sub(r'^function (ks\w+)',r'export function \1',s,flags=re.M).replace('const ksPlatform=','export const ksPlatform=',1))
+          script=script.replace(s,'function ksCreatePlatform(...args){return __ksM.ksCreatePlatform(...args)}\nconst ksPlatform=__ksM.ksPlatform;\nfunction ksPlatformMcpURL(...args){return __ksM.ksPlatformMcpURL(...args)}\nfunction ksPlatformMcpRequest(...args){return __ksM.ksPlatformMcpRequest(...args)}\n',1)
+          s=src(2475165,4926);a,b=s.split('// RC90:',1);assert script.count(s)==1
+          names=['ksOpenCheckpointDB','ks133PairSnapshot','ks133PairKey','ksCheckpointPairWrite','ksCheckpointPairRead']
+          put('checkpoint','import {ksPlatform} from "./platform.mjs";\n'+re.sub(r'^(async )?function (ks\w+)',lambda m:'export '+(m[1] or '')+'function '+m[2],a,flags=re.M))
+          script=script.replace(s,'\n'.join('function '+n+'(...args){return __ksM.'+n+'(...args)}' for n in names)+'\n// RC90:'+b,1)
+          assert hashlib.sha256(script.encode()).hexdigest()=='4633119821adcbf3aecd5f0d1f70dafaf519d247c1fa831330f15684cc0814ee'
+          (out/'runtime/vs36-compat.js').write_text(script)
+          exports='\n'.join(f'import * as m{i} from "./{n}.mjs";' for i,n in enumerate(modules))
+          spread=','.join(f'...m{i}' for i in range(len(modules)))
+          bridge=exports+'\nconst api=Object.freeze({'+spread+'});\nObject.defineProperty(globalThis,"__ksM",{value:api,writable:false,configurable:false});\n'
+          (out/'modules/boot.mjs').write_text(bridge+'''const runtime=document.createElement('script');
+          runtime.src=new URL('../runtime/vs36-compat.js',import.meta.url).href;
+          runtime.onerror=()=>{document.body.append(Object.assign(document.createElement('p'),{textContent:'Knowledge Studio 启动失败：运行资源未加载，请检查完整项目文件。'}))};
+          document.body.append(runtime);
+          if ('serviceWorker' in navigator && isSecureContext && /^https?:$/.test(location.protocol)) {
+            navigator.serviceWorker.register(new URL('../sw.js',import.meta.url)).catch(e=>console.warn('Offline cache unavailable',e));
+          }
+          ''')
+          index=(head+b'<script type="module" src="modules/boot.mjs"></script>'+tail).decode().replace('</head>','<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#17263b"></head>',1)
+          (out/'index.html').write_text(index)
+          def chunk(kind,data):
+              return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+          for sz in (192,512):
+              rows=[]
+              for y in range(sz):
+                  row=bytearray([0]);v=y*100//sz
+                  for x in range(sz):
+                      u=x*100//sz;c=(23,38,59)
+                      if 20<=u<80 and 23<=v<78:c=(239,245,243)
+                      if 48<=u<52 and 30<=v<71:c=(23,38,59)
+                      if 37<=v<41 and (28<=u<42 or 58<=u<72):c=(33,120,108)
+                      row.extend(c)
+                  rows.append(row)
+              png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',sz,sz,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows),9))+chunk(b'IEND',b'')
+              (out/f'icon-{sz}.png').write_bytes(png)
+          (out/'manifest.webmanifest').write_text(json.dumps({'id':'./','name':'Knowledge Studio','short_name':'知识馆','start_url':'./index.html','scope':'./','display':'standalone','background_color':'#17263b','theme_color':'#17263b','icons':[{'src':f'icon-{n}.png','sizes':f'{n}x{n}','type':'image/png'} for n in (192,512)]},ensure_ascii=False,indent=2))
+          files=sorted(str(p.relative_to(out)).replace('\\','/') for p in out.rglob('*') if p.is_file() and p.name not in ('sw.js','build-report.json'))
+          hash_=hashlib.sha256(b''.join((out/f).read_bytes() for f in files)).hexdigest()[:20]
+          (out/'sw.js').write_text('const PREFIX="ks-app-shell-"+encodeURIComponent(self.registration.scope)+"-";\nconst CACHE=PREFIX+"'+hash_+'";\nconst FILES='+json.dumps(['./'+x for x in files])+''';
+          const URLS=new Set(FILES.map(x=>new URL(x,self.registration.scope).href));
+          self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
+          self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k))))));
+          self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;const target=e.request.mode==='navigate'&&[self.registration.scope,new URL('index.html',self.registration.scope).href].includes(e.request.url)?new URL('index.html',self.registration.scope).href:e.request.url;if(!URLS.has(target))return;e.respondWith(caches.open(CACHE).then(async c=>(await c.match(target))||fetch(e.request)));});
+          ''')
+          digest=hashlib.sha256(b''.join(p.relative_to(out).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(out.rglob('*')) if p.is_file())).hexdigest()
+          print('M7 content digest',digest)
+          assert digest=='985b0b179f56b710e8f4af2367cd9ef5c4941a289f93c9b3b568063b71e5c636', 'Local/cloud artifact mismatch'
+          print('PASS exact match to local production build')
+          PY
+          node --check m7/runtime/vs36-compat.js
+          for f in m7/modules/*.mjs m7/sw.js; do node --check "$f"; done
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: HTTP browser test, storage and offline
+        run: |
+          mkdir -p m7-evidence
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/m7-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const evidence=[];
+            for(const [view,viewport] of Object.entries({desktop:{width:1440,height:900},mobile:{width:390,height:844}})){
+              const context=await browser.newContext({viewport,isMobile:view==='mobile',hasTouch:view==='mobile',reducedMotion:'reduce'});
+              const p=await context.newPage(),errors=[],requests=[];
+              p.on('pageerror',e=>errors.push(String(e)));
+              p.on('requestfailed',r=>requests.push(r.url()));
+              await p.goto('http://127.0.0.1:8765/m7/index.html');
+              await p.waitForFunction('typeof state!=="undefined"&&state.packages.length>0&&!!document.querySelector("#header button")');
+              assert(await p.evaluate('ksPlatform===__ksM.ksPlatform&&ksPlatform.info().indexedDB&&ksSessionState.get("project")===state'));
+              await p.screenshot({path:'m7-evidence/'+view+'-home.png'});
+              if(view==='desktop'){
+                await p.evaluate('enterPack(state.packages[0].id)');
+                const tool=n=>p.locator('#center .tools').getByRole('button',{name:n,exact:true});
+                await tool('创建').click();assert.equal(await p.locator('.u42popover').count(),1);
+                await p.screenshot({path:'m7-evidence/create.png'});
+                await tool('文字').click();assert.equal(await p.locator('.u42popover').count(),0);
+                assert.equal(await tool('文字').getAttribute('aria-pressed'),'true');
+                assert.equal(await tool('创建').getAttribute('aria-pressed'),'false');
+                await p.screenshot({path:'m7-evidence/text.png'});
+                for(const n of ['漫游','框选','选择']){
+                  await tool('创建').click();await tool(n).click();
+                  assert.equal(await p.locator('.u42popover').count(),0);
+                }
+                const checkpoint=await p.evaluate(async()=>{
+                  const open=()=>ksOpenCheckpointDB('m7-test-checkpoint','snapshots');
+                  const decode=async v=>{if(!Number.isInteger(v.seq))throw Error('invalid checkpoint');return v};
+                  await ksCheckpointPairWrite(open,{seq:1},decode);await ksCheckpointPairWrite(open,{seq:2},decode);
+                  let rejected=false;try{await ksCheckpointPairWrite(open,{seq:'bad'},decode)}catch{rejected=true}
+                  const previous=await ksCheckpointPairRead(open,'previous',decode),latest=await ksCheckpointPairRead(open,'latest',decode);
+                  return {previous:previous.seq,latest:latest.seq,rejected};
+                });
+                assert.deepEqual(checkpoint,{previous:1,latest:2,rejected:true});
+                evidence.push({checkpoint});
+              }else{
+                await p.evaluate('wk13Home("learn")');await p.evaluate('wk13Read(state.packages[0])');
+                assert.equal(await p.locator('.u77frame').count(),1);
+                await p.screenshot({path:'m7-evidence/mobile-reader.png'});
+              }
+              assert(await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+              await p.evaluate(async()=>{await navigator.serviceWorker.ready});
+              await p.reload();await p.waitForFunction('navigator.serviceWorker.controller && typeof state!=="undefined" && state.packages.length>0');
+              const count=await p.evaluate(async()=>{const keys=await caches.keys();return (await (await caches.open(keys.find(k=>k.startsWith("ks-app-shell-")))).keys()).length});
+              assert.equal(count,121);
+              await context.setOffline(true);
+              await p.reload();await p.waitForFunction('typeof state!=="undefined"&&state.packages.length>0&&!!document.querySelector("#header button")');
+              assert(await p.evaluate('ksPlatform===__ksM.ksPlatform'));
+              await p.screenshot({path:'m7-evidence/'+view+'-offline.png'});
+              assert.deepEqual(errors,[]);
+              evidence.push({view,offlineReload:true,cacheCount:count,errors,requests});
+              await context.close();
+            }
+            await browser.close();
+            fs.writeFileSync('m7-evidence/report.json',JSON.stringify(evidence,null,2));console.log('M7 REPORT',JSON.stringify(evidence));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: knowledge-studio-m7
+          path: |
+            m7/
+            m7-evidence/
+          retention-days: 7
