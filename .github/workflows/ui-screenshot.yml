@@ -1,0 +1,53 @@
+name: Knowledge Studio browser screenshots
+on:
+  push:
+    branches: [test/chat-cloud-smoke]
+    paths: ['.github/workflows/ui-screenshot.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare production web app
+        run: |
+          mkdir -p /tmp/ks-web screenshots
+          unzip -q releases/Knowledge-Studio-Web-Production.zip -d /tmp/ks-web
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/ks-web > /tmp/ks-http.log 2>&1 &
+      - name: Install browser automation
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Capture desktop and mobile UI
+        run: |
+          node <<'JS'
+          const { chromium } = require('playwright');
+          const fs = require('fs');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const reports = [];
+            for (const [name,viewport] of Object.entries({desktop:{width:1440,height:900},mobile:{width:390,height:844}})) {
+              const page = await browser.newPage({viewport,deviceScaleFactor:1,isMobile:name==='mobile',hasTouch:name==='mobile'});
+              const errors=[];
+              page.on('pageerror',e=>errors.push(String(e)));
+              const response=await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              await page.waitForTimeout(1800);
+              await page.screenshot({path:'screenshots/'+name+'.png'});
+              const info=await page.evaluate(()=>({title:document.title,text:document.body.innerText.slice(0,2000),width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+              reports.push({name,status:response.status(),errors,...info});
+              await page.close();
+            }
+            await browser.close();
+            fs.writeFileSync('screenshots/report.json',JSON.stringify(reports,null,2));
+            console.log(JSON.stringify(reports));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: knowledge-studio-ui-screenshots
+          path: screenshots/
+          if-no-files-found: error
+          retention-days: 7
