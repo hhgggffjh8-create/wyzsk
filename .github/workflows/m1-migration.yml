@@ -1,0 +1,87 @@
+name: M1 multifile migration validation
+on:
+  push:
+    branches: [test/chat-cloud-smoke]
+    paths: ['.github/workflows/m1-migration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Convert exact VS36 baseline
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib,json
+          raw=Path('releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='616718887a6561bf0a117353d2450bcc788e59ee834288edf6614c49188972e4'
+          out=Path('m1'); (out/'styles').mkdir(parents=True);(out/'runtime').mkdir()
+          head,body=raw.split(b'<script>\n',1)
+          script,tail=body.rsplit(b'</script>',1)
+          matches=list(re.finditer(rb'<style\b([^>]*)>(.*?)</style\s*>',head,re.S|re.I))
+          for i,m in enumerate(matches,1):
+              attrs,css=m.group(1),m.group(2)
+              ident=re.search(rb'id="([^"]+)"',attrs)
+              name=f'{i:03d}-{ident.group(1).decode() if ident else "base"}.css'
+              (out/'styles'/name).write_bytes(css)
+              head=head.replace(m.group(0),b'<link rel="stylesheet" href="styles/'+name.encode()+b'"'+attrs+b'>',1)
+          (out/'runtime/vs36-compat.js').write_bytes(script)
+          index=head+b'<script src="runtime/vs36-compat.js"></script>'+tail
+          (out/'index.html').write_bytes(index)
+          rebuilt=re.sub(rb'<link rel="stylesheet" href="styles/([^"]+)"([^>]*)>',lambda m:b'<style'+m.group(2)+b'>'+(out/'styles'/m.group(1).decode()).read_bytes()+b'</style>',index)
+          rebuilt=rebuilt.replace(b'<script src="runtime/vs36-compat.js"></script>',b'<script>\n'+script+b'</script>')
+          assert rebuilt==raw
+          print('PASS byte-exact reconstruction:',len(matches),'styles')
+          PY
+          node --check m1/runtime/vs36-compat.js
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Run actual browser comparisons
+        run: |
+          mkdir -p m1-evidence
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/m1-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('fs');
+          (async()=>{
+            const b=await chromium.launch({headless:true});
+            const reports=[];
+            for(const [view,viewport] of Object.entries({desktop:{width:1440,height:900},mobile:{width:390,height:844}})){
+              for(const [kind,path] of Object.entries({baseline:'releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html',m1:'m1/index.html'})){
+                const p=await b.newPage({viewport,isMobile:view==='mobile',hasTouch:view==='mobile',reducedMotion:'reduce'});
+                const errors=[],failed=[];
+                p.on('pageerror',e=>errors.push(String(e)));
+                p.on('requestfailed',r=>failed.push(r.url()));
+                const response=await p.goto('http://127.0.0.1:8765/'+path);
+                await p.waitForFunction('typeof state!=="undefined" && state.packages.length>0 && !!document.querySelector("#header button")');
+                await p.screenshot({path:'m1-evidence/'+kind+'-'+view+'-home.png',animations:'disabled'});
+                const home=await p.evaluate(()=>({title:document.title,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,packages:state.packages.length,styles:document.styleSheets.length}));
+                if(view==='desktop') await p.evaluate('enterPack(state.packages[0].id)');
+                else {await p.evaluate('wk13Home("learn")');await p.evaluate('wk13Read(state.packages[0])');}
+                await p.waitForTimeout(300);
+                await p.screenshot({path:'m1-evidence/'+kind+'-'+view+'-detail.png',animations:'disabled'});
+                const detail=await p.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:document.querySelectorAll('button').length}));
+                reports.push({kind,view,status:response.status(),home,detail,errors,failed});
+                await p.close();
+              }
+            }
+            await b.close();
+            fs.writeFileSync('m1-evidence/report.json',JSON.stringify(reports,null,2));
+            console.log(JSON.stringify(reports));
+            if(reports.some(r=>r.status!==200||r.errors.length||r.failed.length))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: knowledge-studio-m1
+          path: |
+            m1/
+            m1-evidence/
+          retention-days: 7
