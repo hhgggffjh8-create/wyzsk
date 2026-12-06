@@ -68,10 +68,10 @@ jobs:
           root=Path(__file__).parent
           dest=root/'next'
           files=sorted('./'+p.name for p in dest.iterdir() if p.is_file() and p.name!='sw.js')+sorted('../modules/'+p.name for p in (root/'modules').glob('engine-*.mjs'))
-          version=hashlib.sha256(b''.join((dest/x).read_bytes() for x in files)).hexdigest()[:20]
+          version=hashlib.sha256(b'ks-next-cache-v2-reload\0'+b''.join(x.encode()+b'\0'+(dest/x).read_bytes() for x in files)).hexdigest()[:20]
           (dest/'sw.js').write_text('const PREFIX="ks-next-shell-"+encodeURIComponent(self.registration.scope)+"-";\nconst CACHE=PREFIX+"'+version+'";\nconst FILES='+json.dumps(files)+''';
           const URLS=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
-          self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
+          self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'}))))));
           self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k))))));
           self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;const requestURL=new URL(e.request.url),scopeURL=new URL(self.registration.scope),indexURL=new URL('index.html',scopeURL);const target=e.request.mode==='navigate'&&[scopeURL.pathname,indexURL.pathname].includes(requestURL.pathname)?indexURL.href:e.request.url;if(URLS.has(target))e.respondWith(caches.open(CACHE).then(async c=>(await c.match(target))||fetch(e.request)));});
           ''')
@@ -90,7 +90,7 @@ jobs:
           (async()=>{
             const browser=await chromium.launch(),context=await browser.newContext(),page=await context.newPage(),checks=[],errors=[];
             page.on('pageerror',e=>errors.push(String(e)));
-            const check=(name,value,detail)=>{assert(value,name);checks.push({name,passed:true,detail});console.log('PASS',name,JSON.stringify(detail??null))};
+            const check=(name,value,detail)=>{checks.push({name,passed:!!value,detail});fs.writeFileSync('rc1-offline-report.json',JSON.stringify({scope:'isolated integration fixture',checks},null,2));console.log(value?'PASS':'FAIL',name,JSON.stringify(detail??null));assert(value,name)};
             const base='http://127.0.0.1:8765/rc1-worker/next/';
             await page.goto(base+'index.html');await page.waitForFunction('globalThis.fixtureReady===true');
             check('actual HTTP origin',await page.evaluate('isSecureContext'));
@@ -136,7 +136,7 @@ jobs:
             await page.close();const next=await context.newPage();next.on('pageerror',e=>errors.push(String(e)));
             await next.goto(base+'index.html');await next.waitForFunction('globalThis.fixtureReady===true');
             await next.waitForFunction(async old=>!(await caches.keys()).includes(old),oldCache,{timeout:20000});await next.reload();await next.waitForFunction('globalThis.fixtureReady===true');
-            check('new version activates and old cache cleaned',await next.locator('#version').innerText()==='v2');
+            const version=await next.locator('#version').innerText();const cachedVersion=await next.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.startsWith('ks-next-shell-'));return (await (await caches.open(k)).match(new URL('index.html',location.href))).text()});check('new version activates and old cache cleaned',version==='v2',{version,cachedVersion});
             check('unrelated app cache preserved',await next.evaluate(async()=> (await caches.keys()).includes('unrelated-project-cache')));
             assert.deepEqual(await next.evaluate(()=>storage.load()),fifth);
             await context.setOffline(true);await next.reload();await next.waitForFunction('globalThis.fixtureReady===true');
