@@ -1,0 +1,89 @@
+name: RC1 exact browser Worker verification
+on:
+  push:
+    branches: [test/rc1-storage]
+    paths: ['.github/workflows/rc1-worker.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct byte-identical nine engines and fixtures
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          raw=Path('releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='616718887a6561bf0a117353d2450bcc788e59ee834288edf6614c49188972e4'
+          d=Path('rc1-worker/modules');d.mkdir(parents=True)
+          items=[
+           ('animation',2382948,2898,'7f7fcf78a1ee50bdffc30027aadd672a8b9bcecbd6bc4ad1f8f855e00fadce07'),
+           ('events-engine',2286562,4876,'820521b53bfb303b2840a0ac17609b0a95e5e7f2bb6e1db8e35bd6465093cf18'),
+           ('graph',2252563,4880,'345d86823966f1107522038d74965e7ad14379cfff7052fa5e3bbb8e08a16d20'),
+           ('media',2404560,2297,'bd15ef2bac3d9d8ff3d245f31cfbedf6840a6cc5361d16fa673f28a3d9091424'),
+           ('physics',2368136,5515,'957dbdd6cc6382b8be65b2ebd73fec8ae25014e635cd2ca48c1a92d18ea31afe'),
+           ('render-lab',2352992,2000,'ce21abacd82c24fd0c66244dacd535ac9a9209ed41b9372bc82e38487dd19230'),
+           ('scene',2321572,4280,'d22d8225650ae6ce2ac012a05925ddb5f72c8042a9ff735d59260d71dc394be6'),
+           ('science',2394814,2898,'65ac888926bda4a9b9264d807a14baf85ef9e8d48939bfda60d7eb1c89e96e45'),
+           ('simulation',2304127,2317,'03a455a86c668ac9a681513ff7066bbd3d48432d4e58471dd99ea0a625a3f396')]
+          for n,a,b,h in items:
+           content=b'export '+raw[a:a+b]+b'\n';assert hashlib.sha256(content).hexdigest()==h,n
+           (d/f'engine-{n}.mjs').write_bytes(content)
+          f=Path('rc1-worker/next/samples.mjs')
+          defaults=[(2257471,520),(2291473,1294),(2306491,1562),(2325909,977),(2346299,164),(2356344,419),(2373682,582),(2385887,806),(2406885,244)]
+          f.write_bytes(b'import {rc14Media} from "../modules/engine-media.mjs";const rc14Core=rc14Media();\n'+b'\n'.join(raw[a:a+b] for a,b in defaults)+b'\nexport default {graph:rc4Default(),events:rc6Default(),simulation:rc7Default(),scene:rc8Default(),render:rc10Default(),physics:rc11Default(),animation:rc12Default(),media:rc14Default()};\n')
+          print('PASS all nine engine module SHA256')
+          PY
+          cd rc1-worker/next
+          echo 'b8d9961353acd87c56c76ff613a1e8e7925c8a75680ae8c19d6670581284b294  engine-worker.mjs' | sha256sum -c
+          echo 'f41017dfd379f5fda7b85c3d6ff987250a909217eee31e44e0124e5cbec61317  engines.mjs' | sha256sum -c
+          echo '3da505a1486005d8474a76c906cb554706fee887c7cb937bd8e012aa3915b0c7  worker-client.mjs' | sha256sum -c
+          echo '14c3d96f1299a00f540eddebffc973187c35d4f00b7d89e4ae30012593d368e2  wav-analysis.mjs' | sha256sum -c
+      - name: Install real browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Real HTTP module Workers, parity, cancel and recovery
+        run: |
+          printf '<!doctype html><meta charset="utf-8"><title>Isolated RC1 Worker verification</title>' > rc1-worker/next/index.html
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/rc1-worker-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),crypto=require('crypto');
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          (async()=>{
+           const samples=(await import('./rc1-worker/next/samples.mjs')).default;
+           const sampleHashes={graph:'d5a1ac289d16b9312fd989ecd5eab12b69351e1717b3419e88bfb40582d1aaac',events:'a2dbbdea1d3177a7c438890076532b7dc57e118b20215ef2498f08739380e750',simulation:'e4f7e8120b50b2f9a1694223ff9a340865f6dda3f05d391adfc0c0821f95b953',scene:'ea097ab770538650bbb69ccb6026575edcf8f84cfe9c03325d82a5fce4883266',render:'539ba69ffbb7e9364c2e1203c77db4160cc4cc7539f2e68cc2e011a48ef61357',physics:'8d8981738b9570bec2454d9ccf8f416a3aa2fed909f494112dc1c9f11b0dd566',animation:'26b1a6919b95cdefca87fb627c0f352cedb48507dfce951c0b6e7b61d0c4230f',media:'50e71cb1b219d4ced17dd658451bdac28903a474a82e06668417bdd40d45d901'};
+           const expected={graph:'828f7617d67be30ae9833e354db49d5dd39cfe6d100335c00a686ca70f564ab1',events:'ef1a3595a0a411ab3800a0c9b260ce211d166d0681501155b3407c24f22ee30f',simulation:'9445652254a07b051f995866c6e63b8f4a24323eaa934c59f011f0bdd9424dc8',scene:'197fffef690fbf1db8c5ba24c9497aeb7eb60a38fb9f9644ae9094ef32740051',render:'197fffef690fbf1db8c5ba24c9497aeb7eb60a38fb9f9644ae9094ef32740051',physics:'16ddd3bf2ca5e7b02404c3fe8996d140ad9a0c70dc163d64929f3224bba285b2',animation:'8cc59712979be9ccced15559b3bf615ed52ce4f16736f78d3604713f8df1077a',science:'9cdc029006d9213de544237bb9d1e48622f74e6e5eb337be49f8ee19fbfcb7bd',media:'65ba3765ba15667a4a39852691bf001f404052ba7242d3c10ae7237089c8c071'};
+           const params={graph:{values:{g:9.8,t:2}},science:{expression:'x*x'}};
+           for(const [k,v] of Object.entries(samples))assert.equal(hash(v),sampleHashes[k],k+' sample parity');
+           const browser=await chromium.launch(),page=await browser.newPage(),checks=[],errors=[];
+           page.on('pageerror',e=>errors.push(String(e)));
+           const check=(name,ok,detail)=>{assert(ok,name);checks.push({name,passed:true,detail});console.log('PASS',name,JSON.stringify(detail??null))};
+           const response=await page.goto('http://127.0.0.1:8765/rc1-worker/next/index.html');check('real HTTP secure origin',response.status()===200&&await page.evaluate('isSecureContext'));
+           await page.evaluate(async()=>{globalThis.client=(await import('./worker-client.mjs')).createWorkerClient();globalThis.factories=(await import('./engines.mjs')).loaded;});
+           check('main thread has no loaded engine factories',await page.evaluate('factories().length===0'));
+           for(const k of Object.keys(expected)){
+            const result=await page.evaluate(({k,d,p})=>client.run(k,d,p),{k,d:samples[k],p:params[k]||{}});
+            assert.equal(hash(result.value),expected[k],k+' M72 result hash');
+            check('actual browser Worker '+k,result.ok&&result.loaded.includes(k)&&await page.evaluate('!client.inspect().active'),{loaded:result.loaded,sha256:hash(result.value)});
+           }
+           const result=await page.evaluate(d=>client.run('media',d,{visualSeries:true,previewStart:.25,previewEnd:1}),samples.media);
+           check('actual browser WAV waveform',result.value.rate===16000&&result.value.points.length===160&&result.value.duration===2);
+           const flow=await page.evaluate(async d=>{const a=client.run('physics',d.physics).then(()=>false,e=>e.message.includes('替换'));const b=await client.run('graph',d.graph,{values:{g:9.8,t:2}});let rejected=false;try{await client.run('graph',{})}catch{rejected=true}const c=await client.run('graph',d.graph,{values:{g:9.8,t:2}});return {replaced:await a,rejected,good:b.value.env.v===19.6&&c.value.env.v===19.6,idle:!client.inspect().active}},samples);
+           check('replacement cancellation, bad job, retry, worker termination',Object.values(flow).every(Boolean),flow);
+           check('main thread remains free of engine factory loading',await page.evaluate('factories().length===0'));
+           check('no uncaught browser errors',errors.length===0,errors);
+           await browser.close();const report={scope:'Real isolated HTTP browser module Workers, exact RC1 runtime and M72 engine/sample hashes; not full application E2E',checks};fs.writeFileSync('rc1-worker-report.json',JSON.stringify(report,null,2));console.log('RC1 WORKER REPORT '+JSON.stringify(report));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc1-worker-report
+          path: rc1-worker-report.json
