@@ -104,6 +104,42 @@ try:
         target.locator('#overlay .u42dialogclose').click()
         assert target.locator('#overlay .modal').count()==0
         checks.append({'orientationChanges':50,'draftPreserved':True,'dirtyCloseConfirmation':True,'status':'pass'})
+        # Verify lifecycle tokens and actual delayed storage dialog cancellation.
+        result=target.evaluate("""async () => {
+          const ctl=window.ksDialogLifecycle;
+          if(!ctl)throw Error('lifecycle not loaded');
+          const tick=()=>new Promise(r=>requestAnimationFrame(r));
+          const a=ctl.begin('first'),b=ctl.begin('second');
+          if(ctl.valid(a)||!ctl.valid(b))throw Error('intent ordering');
+          createPack();await tick();
+          if(ctl.valid(b))throw Error('intent survived opening');
+          document.querySelector('#overlay .u42dialogclose').click();await tick();
+          const storage=navigator.storage,original=storage.estimate;
+          let release;
+          try {
+            Object.defineProperty(storage,'estimate',{configurable:true,value:()=>new Promise(r=>{release=r})});
+            const pending=v8StorageDialog();
+            if(!release)throw Error('storage delay not installed');
+            createPack();await tick();
+            release({usage:0,quota:100000});await pending;
+            if(!document.querySelector('#overlay .modal')?.textContent.includes('创建知识包'))throw Error('stale storage dialog replaced current dialog');
+            document.querySelector('#overlay .u42dialogclose').click();await tick();
+          }finally{Object.defineProperty(storage,'estimate',{configurable:true,value:original});}
+          return {intentOrdering:true,openingInvalidation:true,actualDelayedStorageSuppressed:true};
+        }""")
+        checks.append({'lifecycle':result,'status':'pass'})
+        target.evaluate("createPack()")
+        field=target.locator('#overlay .modal input').first
+        field.fill('返回时保留草稿')
+        page.once('dialog',lambda d:d.dismiss())
+        page.locator('#ks-close-editor').click(force=True)
+        assert target.locator('#overlay .modal').count()==1
+        assert field.input_value()=='返回时保留草稿'
+        page.once('dialog',lambda d:d.accept())
+        page.locator('#ks-close-editor').click(force=True)
+        assert target.locator('#overlay .modal').count()==0
+        assert page.locator('#ks-editor-shell').is_hidden()
+        checks.append({'portalCloseDraftGuard':True,'status':'pass'})
         page.close()
         browser.close()
 finally:
