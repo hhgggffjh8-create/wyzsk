@@ -1,0 +1,1 @@
+.rc19root textarea{width:100%;box-sizing:border-box;font:12px monospace}.rc19issue{border:1px solid var(--line,#cbd8d1);padding:10px;border-radius:8px;overflow-wrap:anywhere}.rc19issue.error{border-left:4px solid #b34d42}.rc19issue.repair{border-left:4px solid #b58638}.rc19issue.info{border-left:4px solid #438f79}

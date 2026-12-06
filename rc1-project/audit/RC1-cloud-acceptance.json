@@ -1,0 +1,30 @@
+{
+  "version": "1.0 Web RC1 Cloud candidate",
+  "release_allowed": false,
+  "baseline": "RC1 candidate",
+  "local_test_counts": {
+    "m88": 25,
+    "m108": 18,
+    "m132": 14,
+    "m156": 17,
+    "rc1": 15,
+    "rc1-browser": 19,
+    "layout-browser": 11,
+    "quality": 8
+  },
+  "local_pass_total": 127,
+  "cloud_integrated": {
+    "passed": 17,
+    "scope": "real browser isolated integrated fixture; exact storage and worker modules, equivalent service worker logic",
+    "run": 47601848010
+  },
+  "build_identical": 216,
+  "legacy_preserved": 177,
+  "full_http": "blocked locally (ERR_BLOCKED_BY_ADMINISTRATOR); full payload not yet in GitHub",
+  "required_gates_remaining": [
+    "complete application E2E, including native archive and all 9 UI engines",
+    "historical feature parity and 67-item ledger",
+    "full professional workbenches, GPU and platform release"
+  ],
+  "branch": "release/rc1-cloud"
+}

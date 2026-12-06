@@ -1,0 +1,22 @@
+
+@media(max-width:999px){
+.m34home.v41launcher.ksv14-home{gap:12px;padding:18px 14px 92px!important;max-width:100%;overflow-x:hidden}
+.ksv14-home .v41mobileintro{padding:4px 2px;align-items:flex-end}.ksv14-home .v41mobileintro h1{font-size:30px;line-height:1.15;letter-spacing:-.04em;margin:5px 0 0}
+.ksv14-home .v41mobileintro small{font-size:12px;letter-spacing:.08em}
+.ksv14-home .v41mobilesearch{min-height:48px;border-radius:14px;padding-inline:12px}
+.ksv14-home .v41mobilesearch input{min-width:0;min-height:44px;font-size:16px}
+.ksv14-home .ksv14-paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ksv14-home .ksv14-paths .u77continue{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:14px;border-radius:16px;min-width:0}
+.ksv14-home .ksv14-paths button{min-height:44px;width:100%}
+.ksv14-home .ksv14-paths strong{font-size:15px;line-height:1.35}.ksv14-home .ksv14-paths small{line-height:1.5}
+.ksv14-home>.u77continue{margin:0;padding:16px;border-radius:16px;box-shadow:var(--ksv-shadow-1)}
+.ksv14-home .m34grid{gap:8px;background:transparent!important}
+.ksv14-home .m34card.v41app{grid-template-columns:40px minmax(0,1fr) 44px 44px;padding:10px;min-height:86px;border-radius:14px}
+.ksv14-home .m34card .m34open,.ksv14-home .m34card .m34fav{width:44px;height:44px;min-height:44px;padding:0}
+.ksv14-home .v41appinfo{min-width:0}.ksv14-home .v41appinfo h3{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+.ksv14-home .ksv14-extra{border:1px solid var(--ksv-line);border-radius:14px;background:var(--ksv-surface);padding:8px 12px;min-width:0}.ksv14-home .ksv14-extra>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--ksv-text)}
+.ksv14-home .ksv14-extra .rc2entry{margin:0;box-shadow:none!important}.ksv14-home .u93homeactions{margin:0}.ksv14-home .u93homeactions button{min-height:44px}
+.ksv14-home .v41bottom{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 8px max(6px,env(safe-area-inset-bottom));background:var(--ksv-raised)!important}.ksv14-home .v41bottom button{min-height:48px;min-width:0;padding:4px 2px;white-space:nowrap;font-size:12px}
+.ksv14-home[data-page=tools] .ksv14-paths,.ksv14-home[data-page=tools]>.u77continue,.ksv14-home[data-page=tools] .ksv14-extra{display:none}
+.ksv14-home[data-page=favorite] .ksv14-paths,.ksv14-home[data-page=recent] .ksv14-paths,.ksv14-home[data-page=favorite]>.u77continue,.ksv14-home[data-page=recent]>.u77continue,.ksv14-home[data-page=favorite] .ksv14-extra,.ksv14-home[data-page=recent] .ksv14-extra{display:none}
+}

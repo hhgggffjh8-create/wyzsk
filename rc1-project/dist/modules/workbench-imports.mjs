@@ -1,0 +1,2 @@
+import {createWorkbenchLauncher} from './workbench-launcher.mjs';
+export function createLegacyWorkbenchLauncher(opts){return createWorkbenchLauncher({rc4:()=>import('./workbench-rc4.mjs'),rc6:()=>import('./workbench-rc6.mjs'),rc7:()=>import('./workbench-rc7.mjs'),rc8:()=>import('./workbench-rc8.mjs'),rc10:()=>import('./workbench-rc10.mjs'),rc11:()=>import('./workbench-rc11.mjs'),rc12:()=>import('./workbench-rc12.mjs'),rc13:()=>import('./workbench-rc13.mjs'),rc14:()=>import('./workbench-rc14.mjs')},opts)}

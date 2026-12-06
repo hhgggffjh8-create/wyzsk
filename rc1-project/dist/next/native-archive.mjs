@@ -1,0 +1,8 @@
+import {encodeCheckpoint,decodeCheckpoint,checkpointKeys,chunkKey} from './checkpoint-codec.mjs';
+import {zip,unzipProject} from './portable-codec.mjs';
+const path=k=>'objects/'+k.replace(':','-')+'.json';
+const decoder=new TextDecoder('utf-8',{fatal:true});
+function parse(s){return JSON.parse(s,(k,v)=>{if(['__proto__','constructor','prototype'].includes(k))throw Error('不安全的归档属性');return v})}
+// Complete native workspace archive. Unlike the legacy portable ZIP this has no project-field whitelist.
+export async function encodeNativeWorkspace(record){const {manifest,chunks}=await encodeCheckpoint(record),body=JSON.stringify(manifest),entries=[['workspace.json',JSON.stringify({format:'ks-native-workspace-v2',manifest,digest:await chunkKey('json',body)})]];for(const [key,text] of chunks){if(key.startsWith('json:'))parse(text);entries.push([path(key),key.startsWith('payload:')?JSON.stringify(text):text])}const blob=zip(entries);if(blob.size>192*1024*1024)throw Error('归档超过 192 MiB 上限；请保留本地存档');return blob}
+export async function decodeNativeWorkspace(file){const entries=await unzipProject(file),head=entries.get('workspace.json');if(!head)throw Error('缺少完整工作空间清单');const obj=parse(decoder.decode(head));if(obj.format!=='ks-native-workspace-v2'||await chunkKey('json',JSON.stringify(obj.manifest))!==obj.digest)throw Error('工作空间清单校验失败');const keys=checkpointKeys(obj.manifest);if(entries.size!==keys.length+1)throw Error('归档文件数量不一致');const chunks=new Map();for(const key of keys){const raw=entries.get(path(key));if(!raw)throw Error('归档缺少对象：'+key);const text=decoder.decode(raw);if(key.startsWith('payload:'))chunks.set(key,parse(text));else{parse(text);chunks.set(key,text)}}return decodeCheckpoint(obj.manifest,chunks)}

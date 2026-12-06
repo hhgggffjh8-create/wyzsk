@@ -1,0 +1,7 @@
+
+/* Compact reader shell; never intercept author gestures or touch iframe contents. */
+body.u77host #header{padding-top:max(4px,env(safe-area-inset-top));gap:5px}body.u77host #header #u77focus{background:var(--ksv-selected);color:var(--u94link);border-color:var(--ksv-line)}
+body.u77host .ksv15-reader-tools{gap:6px;padding:4px 10px;align-items:center}body.u77host .ksv15-reader-tools #ksv15-position{white-space:normal;overflow-wrap:anywhere;font-weight:600;line-height:1.35}body.u77host .ksv15-reader-tools button{flex:none;min-height:44px}
+body.u77focusHost #header .u77more{display:none!important}body.u77focusHost #header{min-height:0;padding-bottom:4px}body.u77focusHost #header #u77focus{margin-left:auto}body.u77focusHost .ksv15-progress{height:2px}
+@media(max-width:999px){body.u77host #header{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}body.u77host #header button{min-height:44px;padding:4px 8px}body.u77host .u77title{font-size:14px}body.u77host .u77status{align-items:center;gap:6px;flex-wrap:wrap;padding-inline:10px}body.u77host .u77status span{min-width:0;overflow-wrap:anywhere}body.u77host .ksv15-reader-tools{border-bottom:1px solid var(--ksv-line)} }
+@media(orientation:landscape) and (max-height:550px){body.u77host #header{padding-block:2px}body.u77host .ksv15-reader-tools{padding-block:2px}body.u77host .u77status{padding-block:3px}}

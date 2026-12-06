@@ -1,0 +1,11 @@
+
+#props .ksv30summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 10px 9px;padding:0;color:var(--ksv-muted);font-size:11px;font-variant-numeric:tabular-nums}
+#props .ksv30summary span{padding:3px 7px;background:var(--ksv-sub);border:1px solid var(--ksv-line);border-radius:6px}
+#props:has(.ksv-inspector-identity) .u95head strong{display:none}
+#props .u95head small{color:var(--ksv-muted);font-size:12px}
+#props .u95panel{padding-top:3px}
+#props .u95group{border-color:var(--ksv-line);border-radius:10px;background:var(--ksv-raised)}
+#props .u95group summary{font-weight:650;color:var(--ksv-text)}
+#props .u95footer{display:flex;gap:6px;flex-wrap:wrap}
+#props .u95footer button{flex:1 1 90px}
+#props .u95status{font-size:12px;line-height:1.5;color:var(--ksv-muted)}

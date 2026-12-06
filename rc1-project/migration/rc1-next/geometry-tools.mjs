@@ -1,0 +1,5 @@
+// Pure geometry; board coordinates, independent of CSS zoom and viewport pan.
+export function rectHits(items,rect){const l=Math.min(rect.x1,rect.x2),r=Math.max(rect.x1,rect.x2),t=Math.min(rect.y1,rect.y2),b=Math.max(rect.y1,rect.y2);return items.filter(c=>c.x<r&&c.x+c.w>l&&c.y<b&&c.y+c.h>t).map(c=>c.id)}
+export function expandGroups(items,ids){const groups=new Set(items.filter(c=>ids.includes(c.id)&&c.groupId).map(c=>c.groupId));return items.filter(c=>ids.includes(c.id)||c.groupId&&groups.has(c.groupId)).map(c=>c.id)}
+export function aligned(items,axis){if(items.length<2||!['left','right','top','bottom','centerX','centerY'].includes(axis))throw Error('至少选择两个对象及有效对齐方式');const minX=Math.min(...items.map(c=>c.x)),maxX=Math.max(...items.map(c=>c.x+c.w)),minY=Math.min(...items.map(c=>c.y)),maxY=Math.max(...items.map(c=>c.y+c.h));return items.map(c=>({id:c.id,x:axis==='left'?minX:axis==='right'?maxX-c.w:axis==='centerX'?(minX+maxX-c.w)/2:c.x,y:axis==='top'?minY:axis==='bottom'?maxY-c.h:axis==='centerY'?(minY+maxY-c.h)/2:c.y}))}
+export const snapDelta=(origin,delta,grid=10)=>Math.round((origin+delta)/grid)*grid-origin;

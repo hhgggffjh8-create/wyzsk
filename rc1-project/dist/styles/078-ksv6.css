@@ -1,0 +1,6 @@
+
+/* VS06: shared motion parameters; CSS transitions retarget from current computed value. */
+:root{--ksv-ease-out:cubic-bezier(.2,.7,.2,1);--ksv-ease-spring:cubic-bezier(.22,.85,.32,1.12)}
+:is(#header,.s30nav,.v41projectactions,.rc2entry,#center .tools,.u94dialog) button{transition:background-color var(--ksv-hover-ms) ease,border-color var(--ksv-hover-ms) ease,box-shadow var(--ksv-hover-ms) ease,transform var(--ksv-press) var(--ksv-ease-out)}
+:is(#header,.s30nav,.v41projectactions,.rc2entry,#center .tools,.u94dialog) button:not(:disabled):active{transform:translateY(1px) scale(.985)}
+

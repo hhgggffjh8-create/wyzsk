@@ -1,0 +1,26 @@
+
+/* VS02 — semantic tokens. Only explicit host roots inherit the theme aliases. */
+:root{
+ --ksv-env:#f3f2ee;--ksv-surface:#fffefa;--ksv-raised:#ffffff;--ksv-sub:#eaece7;--ksv-text:#243b37;--ksv-muted:#596c66;--ksv-line:#d3dcd6;--ksv-hover:#e9efea;--ksv-selected:#dbeae3;--ksv-danger:#a12931;--ksv-success:#17674f;--ksv-warning:#8a551e;
+ --ksv-space-1:4px;--ksv-space-2:8px;--ksv-space-3:12px;--ksv-space-4:16px;--ksv-space-5:24px;--ksv-space-6:32px;--ksv-space-7:48px;
+ --ksv-radius-1:4px;--ksv-radius-2:6px;--ksv-radius-3:10px;--ksv-radius-4:14px;--ksv-radius-5:20px;--ksv-type-xs:12px;--ksv-type-sm:14px;--ksv-type-md:16px;--ksv-type-lg:20px;--ksv-type-xl:24px;--ksv-type-display:32px;--ksv-leading:1.5;--ksv-control:36px;--ksv-gap:12px;
+ --ksv-shadow-1:0 1px 3px #21352b12;--ksv-shadow-2:0 4px 18px #21352b16;--ksv-shadow-3:0 18px 50px #21352b28;--ksv-press:100ms;--ksv-hover-ms:140ms;--ksv-panel-ms:220ms;--ksv-dialog-ms:240ms;--ksv-page-ms:300ms;
+}
+:root[data-u94-theme=dark]{--ksv-env:#181c22;--ksv-surface:#20262e;--ksv-raised:#29323c;--ksv-sub:#262d36;--ksv-text:#e6eaf0;--ksv-muted:#aebbc8;--ksv-line:#414c59;--ksv-hover:#343e49;--ksv-selected:#304541;--ksv-danger:#ffb4b6;--ksv-success:#82c4b5;--ksv-warning:#efc285;--ksv-shadow-1:0 1px 3px #0005;--ksv-shadow-2:0 4px 18px #0005;--ksv-shadow-3:0 18px 50px #0009}
+:root[data-u94-density=compact]{--ksv-control:32px;--ksv-gap:8px;--ksv-radius-3:6px}
+:root[data-u94-density=comfort]{--ksv-control:44px;--ksv-gap:16px}
+:root[data-u94-motion=off]{--ksv-hover-ms:0ms;--ksv-press:0ms;--ksv-panel-ms:0ms;--ksv-dialog-ms:0ms;--ksv-page-ms:0ms}
+@media(prefers-reduced-motion:reduce){:root{--ksv-hover-ms:0ms;--ksv-press:0ms;--ksv-panel-ms:0ms;--ksv-dialog-ms:0ms;--ksv-page-ms:0ms}}
+/* Reuse existing appearance preferences, accent and contrast calculation. Do not redefine root legacy tokens. */
+:is(#header,.m34home.v41launcher,.s30home,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar){--u94bg:var(--ksv-env);--u94surface:var(--ksv-surface);--u94sub:var(--ksv-sub);--u94text:var(--ksv-text);--u94muted:var(--ksv-muted);--u94line:var(--ksv-line);--u94hover:var(--ksv-hover);--u94active:var(--ksv-selected);--u94danger:var(--ksv-danger);--u94radius:var(--ksv-radius-3);--u94gap:var(--ksv-gap);--u94control:var(--ksv-control);--u94motion:var(--ksv-hover-ms);--u94shadow:var(--ksv-shadow-3)}
+/* Scope backgrounds to shell areas; do not touch .stage, .container, .v41mini or iframe contents. */
+.s30home .s30nav{background:var(--ksv-sub);border-color:var(--ksv-line);color:var(--ksv-text)}
+.s30home .s30main{background:var(--ksv-env);color:var(--ksv-text)}
+.s30home :is(.s30eyebrow,.v41overline,.v41footnote,.v41projectinfo p){color:var(--ksv-muted)!important}
+.s30home :is(.s30sectionhead,.v41search,.v41switch){border-color:var(--ksv-line);color:var(--ksv-text)}
+.s30home .v41grid .s30project{background:var(--ksv-surface);border-color:var(--ksv-line)}
+.s30home .v41projectinfo h3{color:var(--ksv-text)}
+.s30home .v41thumb{background:var(--ksv-sub)}
+
+#main .m34home.v41launcher.u77library{background:var(--ksv-env)!important}
+body:has(.m34home.v41launcher),body:has(.s30home){background:var(--ksv-env)!important}

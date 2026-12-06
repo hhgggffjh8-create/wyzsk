@@ -1,0 +1,4 @@
+// Original audited function bodies. Preserve identity and serialization.
+export function rc38Focusables(box){return [...box.querySelectorAll('button,input,select,textarea,a[href],iframe,[tabindex],[contenteditable=true]')].filter(n=>!n.matches(':disabled')&&n.tabIndex>=0&&!n.closest('[inert]')&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden')}
+export function ksv5Focusable(box){return [...box.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex],[contenteditable=true]')].filter(e=>!e.disabled&&e.tabIndex>=0&&!e.closest('[inert],[hidden]')&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible');}
+export function rc43Visible(n){return !!(n?.isConnected&&n.getClientRects().length&&getComputedStyle(n).visibility==='visible'&&!n.closest('[hidden],[inert]')&&!Array.from((function*(x){while(x){yield x;x=x.parentElement}})(n)).some(x=>getComputedStyle(x).display==='none'||getComputedStyle(x).opacity==='0'))}

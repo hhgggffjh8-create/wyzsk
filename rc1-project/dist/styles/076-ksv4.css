@@ -1,0 +1,21 @@
+
+/* VS04 — typography and shared existing v40 SVG icon geometry, no bundled font or network. */
+:root{--ksv-ui-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--ksv-heading-leading:1.25;--ksv-icon-size:18px;--ksv-icon-stroke:1.7}
+:is(#header,.m34home.v41launcher,.s30nav,.v41projecthead,.s30sectionhead,.v41projectinfo,.v41projectactions,.v41footnote,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar){font-family:var(--ksv-ui-font);font-variant-numeric:tabular-nums;line-height:var(--ksv-leading)}
+/* Authored thumbnails retain their original typography rather than inheriting new chrome settings. */
+.s30home .v41projecthead h1{font-size:var(--ksv-type-display);line-height:var(--ksv-heading-leading);letter-spacing:-.025em;font-weight:680}
+.s30home .s30sectionhead h2{font-size:var(--ksv-type-md);font-weight:650}
+.s30home .v41projectinfo h3{font-size:var(--ksv-type-sm);font-weight:650}
+.m34home.v41launcher .rc2entry h2{font-size:var(--ksv-type-xl);line-height:var(--ksv-heading-leading);font-weight:680;letter-spacing:-.02em}
+.m34home.v41launcher .rc2entry p{font-size:var(--ksv-type-sm);line-height:1.65;color:var(--ksv-muted)}
+.m34home.v41launcher .rc2intro>small,.s30home .s30eyebrow{font-size:var(--ksv-type-xs);font-weight:600;letter-spacing:.045em;color:var(--ksv-muted)}
+:is(#header,.s30nav,.v41listtools,.v41bottom,.u77bottom) svg.v40icon{width:var(--ksv-icon-size);height:var(--ksv-icon-size);flex:none;stroke-width:var(--ksv-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){.s30home .v41projecthead h1{font-size:var(--ksv-type-xl)}.m34home.v41launcher .rc2entry h2{font-size:var(--ksv-type-lg)}}
+
+/* Correct legacy hardcoded foregrounds and badges found by visual inspection. */
+#header .wk13-role{background:var(--ksv-sub)!important;color:var(--ksv-text)!important}
+.s30home .s30sectionhead h2,.s30home .v41manage>summary,#main .m34home.v41launcher .rc2entry h2{color:var(--ksv-text)!important}
+.s30home .v41switch{background:var(--ksv-sub);border-color:var(--ksv-line)}
+.s30home .s30nav>button:not(.active):not(:hover){border-color:transparent!important;background:transparent!important}
+#main .s30home .v41search input{background:transparent!important}
+#main .s30home .v41search input::placeholder{color:var(--ksv-muted);opacity:1}

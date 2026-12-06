@@ -1,0 +1,57 @@
+/* V0.94 design system: host chrome only; authored canvas and component frames are not themed. */
+:root{--u94bg:#f3f6f5;--u94surface:#ffffff;--u94sub:#edf2f0;--u94text:#22352f;--u94muted:#52665e;--u94line:#cbd8d2;--u94hover:#e3ebe7;--u94active:#dcebe3;--u94danger:#a12931;--u94focus:#17674f;--u94accent:#17674f;--u94on:#fff;--u94link:#17674f;--u94radius:9px;--u94gap:10px;--u94control:36px;--u94font:14px;--u94motion:120ms;--u94shadow:0 12px 40px #132b2526}
+:root[data-u94-theme=dark]{--u94bg:#161e23;--u94surface:#202b32;--u94sub:#28363e;--u94text:#edf3f5;--u94muted:#b7c8d1;--u94line:#52636b;--u94hover:#34454e;--u94active:#304c4b;--u94danger:#ffb4b6;--u94shadow:0 12px 40px #0007}
+:root[data-u94-density=compact]{--u94gap:6px;--u94control:32px;--u94radius:6px}
+:root[data-u94-density=comfort]{--u94gap:14px;--u94control:44px;--u94radius:12px}
+:root[data-u94-font=small]{--u94font:13px}:root[data-u94-font=large]{--u94font:16px}
+:root[data-u94-motion=off]{--u94motion:0ms}
+:is(#header,.m34home.v41launcher,.v41bottom,.u77bottom,.s30home,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar){--ink:var(--u94text);--muted:var(--u94muted);--panel:var(--u94surface);--paper:var(--u94surface);--line:var(--u94line);--accent:var(--u94accent);--u76bg:var(--u94surface);--u76text:var(--u94text);--u76muted:var(--u94muted);--u76border:var(--u94line);--u76hover:var(--u94hover);--u76active:var(--u94active);--u76accent:var(--u94link);color:var(--u94text)!important;background:var(--u94surface)!important;border-color:var(--u94line)!important;color-scheme:light}
+:root[data-u94-theme=dark] :is(#header,.m34home.v41launcher,.v41bottom,.u77bottom,.s30home,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar){color-scheme:dark}
+.m34home.v41launcher,.s30home{background:var(--u94bg)!important;gap:var(--u94gap)}
+:is(.m34home.v41launcher,.s30home) :is(.v41mobileintro,.v41listheading,.v41appinfo,.v41projecthead,.s30heroactions,.m34samples,.v41worktools,.u93homeactions) :is(h1,h2,h3,strong){color:var(--u94text)!important}
+:is(.m34home.v41launcher,.s30home) :is(.v41mobileintro,.v41listheading,.v41appinfo,.v41projecthead,.m34samples,.v41appmeta,.u93homeactions) :is(p,small,span),.v41appmeta{color:var(--u94muted)!important}
+.m34home.v41launcher :is(.m34grid,.m34card.v41app,.u93advanced,.u90hub,.u90group,.u78entry,.u79entry,.u77continue){background:var(--u94surface)!important;border-color:var(--u94line)!important;color:var(--u94text)!important}
+.m34home.v41launcher .v41mobilesearch{background:var(--u94sub)!important;color:var(--u94muted)!important;border-color:var(--u94line)!important}
+.v41launcher .v41app .m34glyph{background:var(--u94active)!important;color:var(--u94link)!important}.v41launcher .v41app .m34glyph.tool,.v41launcher .v41app .m34glyph.combined{background:var(--u94sub)!important;color:var(--u94link)!important}
+:is(#header,.m34home.v41launcher,.v41bottom,.u77bottom,.s30home,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar) :is(button,input:not([type=color]),select,textarea):not(:where(.stage *,iframe *, .container *)){background:var(--u94surface)!important;color:var(--u94text)!important;border-color:var(--u94line)!important;border-radius:var(--u94radius);box-shadow:none;accent-color:var(--u94link);transition:background-color var(--u94motion),border-color var(--u94motion)}
+:is(#header,.m34home.v41launcher,.v41bottom,.u77bottom,.s30home,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar) button:not(:disabled):hover{background:var(--u94hover)!important;border-color:var(--u94focus)!important}
+:is(#header,.m34home.v41launcher,.s30home,#resourcePane,#props,#timeline,.u94dialog,#center .tools,#center .workbar) button.primary{background:var(--u94accent)!important;border-color:var(--u94accent)!important;color:var(--u94on)!important;font-weight:650}
+:is(#header,.m34home.v41launcher,.s30home,#resourcePane,#props,#timeline,.u94dialog,#center .tools,#center .workbar) button.primary:not(:disabled):hover{background:var(--u94accent)!important;filter:brightness(.92)}
+:is(#header,.m34home.v41launcher,.v41bottom,.u77bottom,.s30home,#resourcePane,#props,#timeline,.u52bar,.u52tabs,.u52menu,.u94dialog,#center .tools,#center .workbar) :is(button.active,button[aria-pressed=true],button[aria-selected=true]){background:var(--u94active)!important;color:var(--u94link)!important;border-color:var(--u94focus)!important}
+:is(#header,.m34home.v41launcher,.s30home,#resourcePane,#props,#timeline,.u94dialog,#center .tools,#center .workbar) button.danger{color:var(--u94danger)!important}
+:is(#header,.m34home.v41launcher,.s30home,#resourcePane,#props,#timeline,.u94dialog,#center .tools,#center .workbar) :is(button,input,textarea,select,summary):focus-visible,.v41bottom button:focus-visible,.u52tabs button:focus-visible,.u52bar button:focus-visible{outline:2px solid var(--u94focus)!important;outline-offset:2px!important}
+:is(.m34home.v41launcher,.s30home,#resourcePane,#props,#timeline,.u94dialog) :is(small,.muted,.field>label){color:var(--u94muted)!important}
+:is(#resourcePane,#props,#timeline) :is(.panehead,.item,.track,.pad,.paneltitle,.field){background:var(--u94surface);border-color:var(--u94line);color:var(--u94text)}
+:is(#resourcePane,#props,#timeline) :is(.panehead,.item,.track){background:var(--u94surface)!important;border-color:var(--u94line)!important;color:var(--u94text)!important}
+:is(#resourcePane,#props,#timeline) .item.selected{background:var(--u94active)!important;border-color:var(--u94focus)!important}
+.u94dialog{font-size:var(--u94font);box-shadow:var(--u94shadow)!important;border:1px solid var(--u94line)!important;border-radius:calc(var(--u94radius) + 4px)!important}
+.u94dialog :is(.u42dialoghead,.u42dialogfoot,.u93section,.u93layout,.u93taskrow,.u90group,.u90entryrow,.u91status,.u92metric,.u79card,.u78item,.u80card,.u81card,details){border-color:var(--u94line)!important;background:var(--u94surface)!important;color:var(--u94text)!important}
+.u94dialog :is(.notice,.tag,pre,.u78metrics>div,.u79metric){background:var(--u94sub)!important;color:var(--u94text)!important;border-color:var(--u94line)!important}
+.u94dialog :is(h2,h3,h4,summary,strong){color:var(--u94text)!important}
+.u94dialog :is(.stack,.u93list,.u94grid){gap:var(--u94gap)}
+.u94dialog .field{margin-bottom:var(--u94gap)}
+.u94dialog :is(button,input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:var(--u94control)}
+.u94dialog input::placeholder,.v41mobilesearch input::placeholder{color:var(--u94muted);opacity:1}
+.u94dialog .u93pin{min-width:40px}.u94dialog .u93task{font-size:var(--u94font)}
+#header .brand i{background:var(--u94accent)!important;color:var(--u94on)!important}
+#header .u76launcher{background:var(--u94active)!important;color:var(--u94link)!important;border-color:var(--u94line)!important}
+.v41launcher .m34card.v41app{padding-block:var(--u94gap);min-height:calc(68px + var(--u94gap))}
+.v41launcher .m34card.v41app .m34open,.v41launcher .m34card.v41app .m34fav{background:transparent!important;color:var(--u94link)!important;border-color:transparent!important}
+.v41launcher .v41mobilesearch input{background:transparent!important;border:0!important;color:var(--u94text)!important}
+.v41bottom button:not([aria-pressed=true]),.u77bottom button:not(.active){background:transparent!important;color:var(--u94muted)!important}
+.u94grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.u94preview{display:grid;gap:var(--u94gap);padding:14px;border:1px solid var(--u94line);border-radius:var(--u94radius);background:var(--u94bg);min-width:0}.u94swatches{display:flex;gap:8px;flex-wrap:wrap}.u94swatch{display:flex;align-items:center;gap:6px;min-height:40px}.u94dot{width:18px;height:18px;border-radius:50%;border:1px solid #888;flex:none}.u94sample{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.u94sample .primary{pointer-events:none}.u94sample button{cursor:default}.u94metrics{font-size:12px;color:var(--u94muted);overflow-wrap:anywhere}.u94preview input[type=color]{width:50px;padding:3px;min-height:36px;background:var(--u94surface);border:1px solid var(--u94line);border-radius:var(--u94radius)}
+@media(max-width:650px){.u94dialog :is(button,input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:44px}.u94dialog :is(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:16px}.u94dialog .u93pin{min-width:44px}.u94grid{grid-template-columns:1fr}.v41bottom button,.u77bottom button{min-height:44px}.u94dialog .u42dialogclose{min-height:44px;min-width:44px}}
+@media(prefers-reduced-motion:reduce){:root{--u94motion:0ms}}
+/* Refinements from visual inspection of the real mobile and desktop surfaces. */
+body:has(.m34home.v41launcher),body:has(.s30home){background:var(--u94bg)!important}
+.u94settings input[type=color]{width:58px!important;max-width:58px!important;flex:0 0 58px!important;background:var(--u94surface)!important;border:1px solid var(--u94line)!important;padding:4px!important;min-height:40px}
+.v41launcher .v41mobilesearch:focus-within{outline:2px solid var(--u94focus);outline-offset:2px}
+.m34home.v41launcher .v41app button.m34open.primary{background:transparent!important;border-color:transparent!important;color:var(--u94link)!important;filter:none!important}
+#props :is(.uxtabs,.st15tabs){background:var(--u94sub)!important;color:var(--u94text)!important;border-color:var(--u94line)!important}
+#props :is(input,textarea)::placeholder{color:var(--u94muted);opacity:1}
+#props :is(h2,h3,h4,summary),#resourcePane :is(h2,h3,h4,summary){color:var(--u94text)!important}
+#center .ux11textbar{background:var(--u94surface)!important;color:var(--u94text)!important;border-color:var(--u94line)!important;--ink:var(--u94text);--muted:var(--u94muted)}
+#center .ux11textbar :is(button,input:not([type=color]),select){background:var(--u94surface)!important;color:var(--u94text)!important;border-color:var(--u94line)!important;accent-color:var(--u94link)}
+#center .ux11textbar button.active{background:var(--u94active)!important;color:var(--u94link)!important}
+#center .ux11textbar :is(button,input,select):focus-visible{outline:2px solid var(--u94focus)!important;outline-offset:2px}
+@media(max-width:650px){.u94settings input[type=color]{min-height:44px}}

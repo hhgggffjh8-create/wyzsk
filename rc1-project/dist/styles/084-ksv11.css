@@ -1,0 +1,12 @@
+
+/* Existing dock geometry stays authoritative (34px bar / 29px tabs). */
+.u52bar,.u52tabs{background:var(--ksv-raised)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important;box-shadow:none!important}
+.u52bar button,.u52tabs button{border-radius:5px!important;border-color:transparent!important;white-space:nowrap}
+.u52tabs button[aria-selected=true]{background:var(--ksv-selected)!important;color:var(--u94link)!important;box-shadow:inset 0 -2px var(--u94link)!important}
+.u52sash{background:var(--ksv-line)!important;transition:background-color var(--ksv-hover-ms)}
+.u52sash:hover,.u52sash:focus-visible,.u52layer[data-resizing="1"] .u52sash{background:var(--u94link)!important}
+.u52drop{border:1px solid var(--u94focus)!important;background:color-mix(in srgb,var(--ksv-selected) 80%,transparent)!important}
+.u52drop button{background:var(--ksv-raised)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important;box-shadow:var(--ksv-shadow-2)}
+.u52drop button.u52over{background:var(--ksv-selected)!important;border-color:var(--u94focus)!important}
+#center .ksv-layout-entry{white-space:nowrap}
+@media(max-width:999px){#center .ksv-layout-entry{display:none!important}}

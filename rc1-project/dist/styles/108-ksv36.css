@@ -1,0 +1,5 @@
+
+/* Final integration: exclusive mobile bottom navigation and readable focus. */
+.ksv14-home .v41bottom button[aria-pressed=true]{background:var(--ksv-selected)!important;color:var(--u94link)!important;box-shadow:inset 0 2px var(--u94accent)}
+.ksv14-home .v41bottom button[aria-pressed=false]:not(:hover){background:transparent!important;box-shadow:none}
+:is(.ksv14-home .v41bottom,.ksv15-reader-tools,.ksv35-filters) button:focus-visible{outline:2px solid var(--u94focus)!important;outline-offset:-2px}

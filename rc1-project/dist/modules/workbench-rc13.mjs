@@ -1,0 +1,3 @@
+// M48: original UI implementation, explicit dependency ports.
+export function mount(ports){const {btn,download,el,enterPack,modal,preview,rc13HTML,rc13Model,u89Commit,u97Named}=ports;function rc13Open(){if(preview)return;let root=el('div',{class:'rc13root stack'}),f=el('iframe',{sandbox:'allow-scripts',title:'科学计算运行'}),msg=el('p',{class:'muted'}),close=modal('科学计算工作台',root);f.srcdoc=rc13HTML();root.append(f,el('div',{class:'row'},btn('导出独立 HTML',()=>download(new Blob([rc13HTML()],{type:'text/html'}),'Knowledge-Science-RC13.html')),btn('创建知识包',()=>{try{let o=u97Named('创建科学计算应用','创作',()=>u89Commit(rc13Model()));close();enterPack(o.p.id)}catch(e){msg.textContent=e.message}},'primary')),msg)}
+return rc13Open()}

@@ -1,0 +1,14 @@
+/* M70: scoped diagnostics component. Reuse existing app theme tokens; do not override legacy cascade. */
+.ks72diag{--diag-border:var(--line,#d6e1d8);--diag-ink:var(--ink,#183b30);--diag-panel:var(--panel,#fff);--diag-muted:var(--muted,#667b70);min-width:0;color:var(--diag-ink)}
+.ks72diag-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:8px}
+.ks72diag-metric,.ks72diag-service{border:1px solid var(--diag-border);border-radius:9px;padding:10px;background:var(--diag-panel);min-width:0}
+.ks72diag-metric{display:grid;gap:4px}.ks72diag-metric strong{font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
+.ks72diag-services{display:grid;gap:5px}.ks72diag-service{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}.ks72diag small{color:var(--diag-muted)}
+.ks72diag-json{max-height:50vh;overflow:auto;white-space:pre-wrap;word-break:break-word;min-width:0;font-size:12px}
+@media(max-width:480px){.ks72diag-service{grid-template-columns:minmax(0,1fr) auto}.ks72diag-service small:last-child{grid-column:1/-1}}
+/* Keep the close controls visible; only the content pane scrolls. This is limited to this modal. */
+.modal.u42dialog.u42ordinary:has(> .ks72diag){display:flex;flex-direction:column;overflow:hidden!important;max-height:85dvh;min-height:0}
+.modal.u42dialog.u42ordinary:has(> .ks72diag)> .u42dialoghead,.modal.u42dialog.u42ordinary:has(> .ks72diag)> .u42dialogfoot{position:static;flex:0 0 auto}
+.modal.u42dialog.u42ordinary:has(> .ks72diag)> .ks72diag{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-inline-end:4px}
+.ks72diag-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.ks72diag-service{padding:6px 8px}
+@media(max-width:480px){.ks72diag-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ks72diag-metric{padding:8px}.ks72diag-service{padding:6px 8px}.modal.u42dialog.u42ordinary:has(> .ks72diag){max-height:88dvh}}

@@ -1,0 +1,7 @@
+// RC97: browser/host adapter seam, no simulated native capability.
+export function ksCreatePlatform(env=globalThis){const storage=()=>env.indexedDB||null;const digest=async text=>{if(!env.crypto?.subtle)throw Error('当前环境无 Web Crypto；无法签发或校验完整性摘要');let b=await env.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')};const info=()=>({indexedDB:typeof storage()?.open==='function',sha256:!!env.crypto?.subtle,worker:typeof env.Worker==='function',webgpu:!!env.navigator?.gpu,nativeBridge:!!env.KnowledgeNative,secure:env.isSecureContext===true});return Object.freeze({storage,digest,info})}
+export const ksPlatform=ksCreatePlatform();
+
+// RC134: shared transport policy, no UI-module dependency. No approval bypass: callers retain existing authorization.
+export function ksPlatformMcpURL(value){const url=new URL(String(value).trim());if(url.username||url.password||url.hash||url.search)throw Error('请使用不含凭证、查询参数或片段的完整 MCP 地址');if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)))throw Error('仅支持 HTTPS 或 HTTP 回环地址');return url.href}
+export function ksPlatformMcpRequest(url,options,transport=globalThis.fetch.bind(globalThis)){const safe=ksPlatformMcpURL(url);return transport(safe,{...options,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer"})}

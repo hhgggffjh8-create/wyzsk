@@ -1,0 +1,6 @@
+// M24: actual original logic, with explicit legacy ports where needed.
+export function v6ManifestDefaults(m){return Object.fromEntries((m?.inputs||[]).map(x=>[x.name,x.default??(x.type==='number'?0:x.type==='boolean'?false:'')]))}
+export function u44Compatible(a,z){return !a.type||!z.type||a.type==='any'||z.type==='any'||a.type===z.type}
+export function rc15Compile(ports,raw){const {rc15Registry}=ports;function rc15Compile(raw){if(raw?.format!=='wk-workspace-v1'||typeof raw.title!=='string'||!raw.title.trim()||raw.title.length>100||!Array.isArray(raw.documents)||!raw.documents.length||raw.documents.length>16)throw Error('工作台格式无效，最多16份文档');let ids=new Set(),docs=raw.documents.map(d=>{if(typeof d.id!=='string'||!d.id||d.id.length>100||ids.has(d.id)||!Object.hasOwn(rc15Registry,d.kind)||typeof d.title!=='string'||!d.title.trim()||d.title.length>100)throw Error('文档无效');ids.add(d.id);return {id:d.id,kind:d.kind,title:d.title,design:rc15Registry[d.kind].validate(d.design)}});if(!ids.has(raw.active))throw Error('活动文档无效');let out={format:raw.format,title:raw.title,documents:docs,active:raw.active};if(JSON.stringify(out).length>3000000)throw Error('工作台配置超过3MB');return out}
+return rc15Compile(raw)}
+export function u95Register(reg,id,def){if(!/^[a-z][a-z0-9.-]{0,47}$/.test(id)||reg.has(id)||typeof def!=='function')throw Error('组件标识重复或定义无效');reg.set(id,def)}

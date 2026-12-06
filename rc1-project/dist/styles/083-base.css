@@ -1,0 +1,8 @@
+
+@media(min-width:1000px){
+#ws23bar,#ws23bar .ws23row{background:var(--ksv-sub)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important}
+#ws23bar :is(button,summary),#center .workbar summary{background:var(--ksv-raised)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important}
+#ws23bar :is(.ws23tool.active,.ws23tab.active){background:var(--ksv-selected)!important;color:var(--u94link)!important}
+#ws23bar :is(.ws23workspaces,.ws23workspaces>div),#center .workbar :is(.u42legacy>div,.st25menu>div){background:var(--ksv-raised)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important}
+#center .status{background:var(--ksv-sub)!important;color:var(--ksv-muted)!important}
+}

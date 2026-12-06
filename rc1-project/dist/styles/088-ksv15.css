@@ -1,0 +1,9 @@
+
+body.u77host #header{background:var(--ksv-raised)!important;border-bottom:1px solid var(--ksv-line);color:var(--ksv-text)}
+body.u77host .u77session{background:var(--ksv-env)}
+body.u77host .u77status{background:var(--ksv-raised);color:var(--ksv-muted);border-color:var(--ksv-line)}
+.ksv15-progress{height:3px;flex:none;background:var(--ksv-line);overflow:hidden}.ksv15-progress>span{display:block;height:100%;background:var(--u94link);transition:width var(--ksv-panel-ms);width:0}
+.ksv15-reader-tools{display:flex;flex:none;gap:6px;padding:6px 10px;background:var(--ksv-raised);border-bottom:1px solid var(--ksv-line);align-items:center}.ksv15-reader-tools button{min-height:44px;padding:5px 10px;white-space:nowrap}.ksv15-reader-tools small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ksv-muted)}
+.u77focusHost .ksv15-reader-tools{display:none}
+@media(max-width:999px){body.u77host #header button{min-height:44px}.u77status{font-size:12px}.ksv15-reader-tools button{flex:none}.ksv15-reader-tools small{font-size:11px}}
+@media(orientation:landscape) and (max-height:550px){.ksv15-reader-tools{padding:2px 8px}.ksv15-reader-tools button{min-height:36px}}
