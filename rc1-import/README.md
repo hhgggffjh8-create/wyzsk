@@ -1,0 +1,2 @@
+# Knowledge Studio RC1 full production input
+Place the exact generated runtime-ci.zip in this directory. The production workflow validates the supplied file manifest, rebuilds the release, checks all original compatibility files, and runs real HTTP browser tests. It does not publish a release automatically. The full historical source archive is a separate deliverable. This folder has no runtime payload yet.
