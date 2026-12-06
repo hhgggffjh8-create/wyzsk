@@ -1,0 +1,60 @@
+name: RC1 full application import and production acceptance
+on:
+  push:
+    branches: [release/rc1-cloud]
+    paths: ['.github/workflows/rc1-full.yml', 'rc1-import/parts/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rc1-full-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original transport and import exact project
+        run: |
+          cat rc1-import/parts/part-* > rc1-import/runtime-ci.zip
+          echo '2be573f0fb2ec4ba3b6e6bbf83ea4d506abdf682587bd2bbc344454c5bf479d3  rc1-import/runtime-ci.zip' | sha256sum -c
+          python scripts/unpack-rc1.py
+      - name: Preserve imported full source in the isolated release branch
+        if: github.ref == 'refs/heads/release/rc1-cloud'
+        run: |
+          git config user.name 'Knowledge Studio CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f rc1-project
+          git commit -m 'Import verified complete RC1 Cloud runtime and editable source'
+          git push origin HEAD:release/rc1-cloud
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and core gates
+        working-directory: rc1-project
+        run: |
+          mkdir -p tests/rc1-evidence
+          python migration/build_rc1.py
+          python audit/rc1_gate.py
+          node tests/test_rc1_core.mjs
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Full production HTTP test (no mock adapters)
+        working-directory: rc1-project
+        env:
+          KS_PLAYWRIGHT_MANAGED: '1'
+        run: python tests/test_cloud_production.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc1-full-production-evidence
+          path: |
+            rc1-project/tests/cloud-production/
+            rc1-project/tests/rc1-evidence/
+            rc1-project/dist/build-report.json
