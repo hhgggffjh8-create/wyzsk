@@ -1,0 +1,154 @@
+name: RC1 recovery and integrated offline verification
+on:
+  push:
+    branches: [test/rc1-storage]
+    paths: ['.github/workflows/rc1-offline.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct byte-identical nine engines and fixtures
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          raw=Path('releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='616718887a6561bf0a117353d2450bcc788e59ee834288edf6614c49188972e4'
+          d=Path('rc1-worker/modules');d.mkdir(parents=True)
+          items=[
+           ('animation',2382948,2898,'7f7fcf78a1ee50bdffc30027aadd672a8b9bcecbd6bc4ad1f8f855e00fadce07'),
+           ('events-engine',2286562,4876,'820521b53bfb303b2840a0ac17609b0a95e5e7f2bb6e1db8e35bd6465093cf18'),
+           ('graph',2252563,4880,'345d86823966f1107522038d74965e7ad14379cfff7052fa5e3bbb8e08a16d20'),
+           ('media',2404560,2297,'bd15ef2bac3d9d8ff3d245f31cfbedf6840a6cc5361d16fa673f28a3d9091424'),
+           ('physics',2368136,5515,'957dbdd6cc6382b8be65b2ebd73fec8ae25014e635cd2ca48c1a92d18ea31afe'),
+           ('render-lab',2352992,2000,'ce21abacd82c24fd0c66244dacd535ac9a9209ed41b9372bc82e38487dd19230'),
+           ('scene',2321572,4280,'d22d8225650ae6ce2ac012a05925ddb5f72c8042a9ff735d59260d71dc394be6'),
+           ('science',2394814,2898,'65ac888926bda4a9b9264d807a14baf85ef9e8d48939bfda60d7eb1c89e96e45'),
+           ('simulation',2304127,2317,'03a455a86c668ac9a681513ff7066bbd3d48432d4e58471dd99ea0a625a3f396')]
+          for n,a,b,h in items:
+           content=b'export '+raw[a:a+b]+b'\n';assert hashlib.sha256(content).hexdigest()==h,n
+           (d/f'engine-{n}.mjs').write_bytes(content)
+          f=Path('rc1-worker/next/samples.mjs')
+          defaults=[(2257471,520),(2291473,1294),(2306491,1562),(2325909,977),(2346299,164),(2356344,419),(2373682,582),(2385887,806),(2406885,244)]
+          f.write_bytes(b'import {rc14Media} from "../modules/engine-media.mjs";const rc14Core=rc14Media();\n'+b'\n'.join(raw[a:a+b] for a,b in defaults)+b'\nexport default {graph:rc4Default(),events:rc6Default(),simulation:rc7Default(),scene:rc8Default(),render:rc10Default(),physics:rc11Default(),animation:rc12Default(),media:rc14Default()};\n')
+          print('PASS all nine engine module SHA256')
+          PY
+          cd rc1-worker/next
+          echo 'b8d9961353acd87c56c76ff613a1e8e7925c8a75680ae8c19d6670581284b294  engine-worker.mjs' | sha256sum -c
+          echo 'f41017dfd379f5fda7b85c3d6ff987250a909217eee31e44e0124e5cbec61317  engines.mjs' | sha256sum -c
+          echo '3da505a1486005d8474a76c906cb554706fee887c7cb937bd8e012aa3915b0c7  worker-client.mjs' | sha256sum -c
+          echo '14c3d96f1299a00f540eddebffc973187c35d4f00b7d89e4ae30012593d368e2  wav-analysis.mjs' | sha256sum -c
+      - name: Verify exact recovery code and create isolated offline fixture
+        run: |
+          echo 'dd0f0c64118c5d5012d1ce80f39fc5dd0e6089f0fef94545105da22a211e3ea8  rc1-worker/next/storage.mjs' | sha256sum -c
+          echo 'b3de116d042c9b85c19f1e50ca2398c764942cd7efd7f6cd5c86c95162d72cc6  rc1-worker/next/checkpoint-codec.mjs' | sha256sum -c
+          cat > rc1-worker/next/index.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><title>RC1 integrated verification fixture</title><p id="version">v1</p><script type="module" src="fixture.mjs"></script>
+          HTML
+          cat > rc1-worker/next/fixture.mjs <<'JS'
+          import {openStorage} from './storage.mjs';
+          import {createWorkerClient} from './worker-client.mjs';
+          import samples from './samples.mjs';
+          globalThis.storage=await openStorage({name:'rc1-offline-integration'});
+          globalThis.client=createWorkerClient();
+          globalThis.samples=samples;
+          globalThis.registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+          globalThis.fixtureReady=true;
+          JS
+          cat > rc1-worker/make-sw.py <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path(__file__).parent
+          dest=root/'next'
+          files=sorted('./'+p.name for p in dest.iterdir() if p.is_file() and p.name!='sw.js')+sorted('../modules/'+p.name for p in (root/'modules').glob('engine-*.mjs'))
+          version=hashlib.sha256(b''.join((dest/x).read_bytes() for x in files)).hexdigest()[:20]
+          (dest/'sw.js').write_text('const PREFIX="ks-next-shell-"+encodeURIComponent(self.registration.scope)+"-";\nconst CACHE=PREFIX+"'+version+'";\nconst FILES='+json.dumps(files)+''';
+          const URLS=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
+          self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
+          self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k))))));
+          self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;const requestURL=new URL(e.request.url),scopeURL=new URL(self.registration.scope),indexURL=new URL('index.html',scopeURL);const target=e.request.mode==='navigate'&&[scopeURL.pathname,indexURL.pathname].includes(requestURL.pathname)?indexURL.href:e.request.url;if(URLS.has(target))e.respondWith(caches.open(CACHE).then(async c=>(await c.match(target))||fetch(e.request)));});
+          ''')
+          print('Fixture cache entries',len(files),version)
+          PY
+          python rc1-worker/make-sw.py
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Execute real HTTP storage plus Worker plus SW tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/rc1-offline.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),{execFileSync}=require('child_process');
+          (async()=>{
+            const browser=await chromium.launch(),context=await browser.newContext(),page=await context.newPage(),checks=[],errors=[];
+            page.on('pageerror',e=>errors.push(String(e)));
+            const check=(name,value,detail)=>{assert(value,name);checks.push({name,passed:true,detail});console.log('PASS',name,JSON.stringify(detail??null))};
+            const base='http://127.0.0.1:8765/rc1-worker/next/';
+            await page.goto(base+'index.html');await page.waitForFunction('globalThis.fixtureReady===true');
+            check('actual HTTP origin',await page.evaluate('isSecureContext'));
+            await page.evaluate(async()=>{await navigator.serviceWorker.ready;await caches.open('unrelated-project-cache')});
+            await page.reload();await page.waitForFunction('globalThis.fixtureReady===true&&!!navigator.serviceWorker.controller');
+            check('service worker active',await page.evaluate('navigator.serviceWorker.controller.scriptURL.endsWith("/next/sw.js")'));
+            const record={revision:1,data:{packages:[{id:'p',title:'knowledge',boards:[{id:'b',containers:[{id:'c',text:'valid'}]}]}],resources:[{id:'r',name:'resource',data:'test bytes'}]},extension:{keep:true}};
+            const second=structuredClone(record);second.revision=2;second.data.packages[0].boards[0].containers[0].text='new';
+            await page.evaluate(async({record,second})=>{await storage.save(0,record);await storage.save(1,second)},{record,second});
+            const corrupt=mode=>page.evaluate(async mode=>{const db=await new Promise((ok,no)=>{const r=indexedDB.open('rc1-offline-integration',2);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});await new Promise((ok,no)=>{const t=db.transaction(['data','objects'],'readwrite'),d=t.objectStore('data'),r=d.get('head');r.onsuccess=()=>{if(mode==='chunk')t.objectStore('objects').put('{"bad":true}',r.result.packages[0].boards[0].containers[0]);else {const h=r.result;h.packages=null;d.put(h,'head')}};t.oncomplete=ok;t.onabort=()=>no(t.error)});db.close()},mode);
+            await corrupt('chunk');
+            check('damaged head rejected',await page.evaluate(async()=>{try{await storage.load();return false}catch{return true}}));
+            await page.evaluate(()=>storage.restorePrevious(2));
+            const recovered=structuredClone(record);recovered.revision=3;
+            assert.deepEqual(await page.evaluate(()=>storage.load()),recovered);
+            assert.deepEqual(await page.evaluate(()=>storage.loadPrevious()),record);
+            check('restore preserves valid previous checkpoint',true);
+            check('stale restore rejected',await page.evaluate(async()=>{try{await storage.restorePrevious(2);return false}catch{return true}}));
+            const fourth=structuredClone(recovered);fourth.revision=4;fourth.data.packages[0].title='another';
+            await page.evaluate(r=>storage.save(3,r),fourth);
+            await corrupt('manifest');
+            check('malformed manifest detected',await page.evaluate(async()=>{try{await storage.load();return false}catch{return true}}));
+            await page.evaluate(()=>storage.restorePrevious(4));
+            const fifth=structuredClone(recovered);fifth.revision=5;
+            assert.deepEqual(await page.evaluate(()=>storage.load()),fifth);
+            assert.deepEqual(await page.evaluate(()=>storage.loadPrevious()),recovered);
+            check('malformed head recovered without losing valid prior',true);
+            const calc=()=>page.evaluate(async()=>{const r=await client.run('graph',samples.graph,{values:{g:9.8,t:2}});return {v:r.value.env.v,active:client.inspect().active,loaded:r.loaded}});
+            let r=await calc();check('online real Worker after database recovery',r.v===19.6&&!r.active&&r.loaded.includes('graph'),r);
+            await context.setOffline(true);
+            await page.goto(base+'index.html?source=offline');await page.waitForFunction('globalThis.fixtureReady===true&&!!navigator.serviceWorker.controller');
+            assert.deepEqual(await page.evaluate(()=>storage.load()),fifth);
+            check('offline reload with query preserves database',true);
+            r=await calc();check('offline real module Worker after reload',r.v===19.6&&!r.active,r);
+            await page.goto(base+'?source=offline-home');await page.waitForFunction('globalThis.fixtureReady===true');
+            check('offline scope root with query',await page.locator('#version').innerText()==='v1');
+            await context.setOffline(false);
+            const oldCache=await page.evaluate(async()=> (await caches.keys()).find(k=>k.startsWith('ks-next-shell-')));
+            const fixture='rc1-worker/next/index.html';fs.writeFileSync(fixture,fs.readFileSync(fixture,'utf8').replace('>v1<','>v2<'));execFileSync('python3',['rc1-worker/make-sw.py']);
+            await page.evaluate(()=>registration.update());await page.waitForFunction('!!registration.waiting',{},{timeout:20000});
+            check('new version waits while previous client is open',await page.locator('#version').innerText()==='v1');
+            const keep=await page.evaluate(()=>caches.keys());check('both versions and unrelated cache retained before activation',keep.filter(k=>k.startsWith('ks-next-shell-')).length===2&&keep.includes('unrelated-project-cache'),keep);
+            await page.close();const next=await context.newPage();next.on('pageerror',e=>errors.push(String(e)));
+            await next.goto(base+'index.html');await next.waitForFunction('globalThis.fixtureReady===true');
+            await next.waitForFunction(async old=>!(await caches.keys()).includes(old),oldCache,{timeout:20000});await next.reload();await next.waitForFunction('globalThis.fixtureReady===true');
+            check('new version activates and old cache cleaned',await next.locator('#version').innerText()==='v2');
+            check('unrelated app cache preserved',await next.evaluate(async()=> (await caches.keys()).includes('unrelated-project-cache')));
+            assert.deepEqual(await next.evaluate(()=>storage.load()),fifth);
+            await context.setOffline(true);await next.reload();await next.waitForFunction('globalThis.fixtureReady===true');
+            check('updated version works offline without data loss',await next.locator('#version').innerText()==='v2'&&await next.evaluate(async()=> (await storage.load()).revision===5));
+            check('no uncaught browser errors',errors.length===0,errors);
+            await browser.close();
+            const report={scope:'Real HTTP integrated fixture with exact patched production storage, exact Worker and engine modules, matching SW logic and fixture-specific cache manifest. NOT full RC1 application E2E or install UI.',checks};
+            fs.writeFileSync('rc1-offline-report.json',JSON.stringify(report,null,2));console.log('RC1 OFFLINE REPORT '+JSON.stringify(report));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc1-offline-report
+          path: rc1-offline-report.json
