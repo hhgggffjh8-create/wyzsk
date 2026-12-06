@@ -1,0 +1,75 @@
+name: Global Web commercial candidate acceptance
+on:
+  push:
+    branches: [test/global-web-commercial]
+    paths: ['global-web-overlay.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: global-web-commercial
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruct exact commercial source and verify every file
+        run: |
+          echo '761c46c7c4396b7a60c4956e496b5e6841c839f16374c0be5daed3ea8e980738  releases/Knowledge-Studio-Full-Source.zip' | sha256sum -c
+          echo '0a97ea362ba12d45b6eca9a7c070ab0334757bcda2abcc96d265ffca962d8e5d  global-web-overlay.zip' | sha256sum -c
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          root = pathlib.Path('global-web').resolve()
+          digest = lambda b: hashlib.sha256(b).hexdigest()
+          with zipfile.ZipFile('releases/Knowledge-Studio-Full-Source.zip') as base, zipfile.ZipFile('global-web-overlay.zip') as overlay:
+              manifest = json.loads(overlay.read('manifest.json'))
+              changed = set(manifest['overlay_files'])
+              assert len(manifest['candidate_source_files']) == 1084
+              assert len(changed) == 33
+              for name, expected in manifest['candidate_source_files'].items():
+                  target = (root / name).resolve()
+                  assert target.is_relative_to(root)
+                  raw = overlay.read('overlay/' + name) if name in changed else base.read(name)
+                  assert digest(raw) == expected, name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(raw)
+              print('Verified 1084 candidate source files and 33 overlay files')
+          PY
+      - name: Install locked dependencies
+        working-directory: global-web
+        run: npm ci
+      - name: Verify legacy source integrity
+        working-directory: global-web
+        run: python scripts/verify-baseline.py
+      - name: Production build
+        working-directory: global-web
+        run: npm run build
+      - name: Commercial API and syntax tests
+        working-directory: global-web
+        run: |
+          npm run test:commercial
+          node --check apps/web/public/portal.js
+          node --check apps/web/public/editor-bridge.js
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Browser integration
+        working-directory: global-web
+        run: python tests/commercial-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: global-web-commercial-evidence
+          path: |
+            global-web/dist/
+            global-web/tests/results/
+          if-no-files-found: warn
