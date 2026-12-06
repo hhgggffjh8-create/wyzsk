@@ -1,0 +1,71 @@
+name: RC1 exact storage browser verification
+on:
+  push:
+    branches: [test/rc1-storage]
+    paths: ['.github/workflows/rc1-storage.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact local module hashes
+        run: |
+          echo 'b3de116d042c9b85c19f1e50ca2398c764942cd7efd7f6cd5c86c95162d72cc6  rc1-storage/checkpoint-codec.mjs' | sha256sum -c
+          echo '4869195adfa5d9e7d9a37f78865c6cc883481f9edd496228aecd2d96746f7ad0  rc1-storage/storage.mjs' | sha256sum -c
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Real HTTP and IndexedDB migration, atomic persistence and recovery
+        run: |
+          printf '<!doctype html><meta charset="utf-8"><title>RC1 isolated storage test</title><p>Storage verification only</p>' > rc1-storage/index.html
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/rc1-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const context=await browser.newContext(),a=await context.newPage(),b=await context.newPage();
+            const checks=[],errors=[];for(const p of [a,b])p.on('pageerror',e=>errors.push(String(e)));
+            const check=(name,v,detail)=>{assert(v,name);checks.push({name,detail,passed:true});console.log('PASS',name,JSON.stringify(detail??null))};
+            for(const p of [a,b]){const r=await p.goto('http://127.0.0.1:8765/rc1-storage/index.html');assert.equal(r.status(),200)}
+            check('HTTP real origin',await a.evaluate('isSecureContext&&!!indexedDB'));
+            const initial={revision:7,locked:[],favorites:[],extension:{preserve:true},data:{version:1,folders:['test'],unknown:['retained'],resources:[{id:'r1',name:'image 1',data:'data:image/png;base64,'+'A'.repeat(1048576)},{id:'r2',name:'image 2',data:'data:image/png;base64,'+'A'.repeat(1048576)}],packages:[{id:'p1',title:'legacy test',extension:{arbitrary:'保持'},boards:[{id:'b1',name:'board 1',containers:[{id:'c1',text:'original',anchors:[],extension:{a:1}},{id:'c2',text:'unchanged'}]},{id:'b2',name:'board 2',containers:[]}]}]}};
+            await a.evaluate(async record=>{const db=await new Promise((ok,no)=>{const r=indexedDB.open('rc1-storage-isolated',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});await new Promise((ok,no)=>{const t=db.transaction('data','readwrite');t.objectStore('data').put(record,'record');t.oncomplete=ok;t.onabort=()=>no(t.error)});db.close()},initial);
+            const open=async p=>p.evaluate(async()=>{globalThis.storage=await (await import('./storage.mjs')).openStorage({name:'rc1-storage-isolated'});return storage.revision()});
+            assert.equal(await open(a),7);
+            assert.deepEqual(await a.evaluate(()=>storage.load()),initial);check('v1 data intact before first write',true);
+            const r8=structuredClone(initial);r8.revision=8;r8.data.packages[0].boards[0].containers[0].text='edited';
+            await a.evaluate(r=>storage.save(7,r),r8);
+            assert.deepEqual(await a.evaluate(()=>storage.load()),r8);
+            assert.deepEqual(await a.evaluate(()=>storage.loadPrevious()),initial);
+            check('v1 migration atomic; exact previous checkpoint',true);
+            const r9=structuredClone(r8);r9.revision=9;r9.data.packages[0].boards[0].containers[0].text='edited again';
+            await a.evaluate(r=>storage.save(8,r),r9);
+            const stats=await a.evaluate(()=>storage.inspect().lastWrite);assert.equal(stats.written,2);assert(stats.reused>2);check('single object edit writes just two content chunks',true,stats);
+            const inventory=await a.evaluate(async()=>{const db=await new Promise((ok,no)=>{const r=indexedDB.open('rc1-storage-isolated',2);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});const result=await new Promise((ok,no)=>{const t=db.transaction(['data','objects'],'readonly'),d=t.objectStore('data'),o=t.objectStore('objects'),h=d.get('head'),p=d.get('previous'),l=d.get('record'),k=o.getAllKeys();t.oncomplete=()=>ok({head:h.result,prev:p.result,legacy:l.result??null,keys:k.result});t.onabort=()=>no(t.error)});db.close();return result});
+            assert.equal(inventory.legacy,null);assert.equal(inventory.keys.filter(k=>k.startsWith('payload:')).length,1);assert.equal(inventory.keys.length,stats.objects);check('deduplicated resource and obsolete chunks collected',true,{objects:inventory.keys.length,payloads:1});
+            const invalid=await a.evaluate(async r=>{r.revision=10;r.extension.bad=undefined;try{await storage.save(9,r);return false}catch{return true}},r9);assert(invalid);assert.deepEqual(await a.evaluate(()=>storage.load()),r9);check('invalid write preserves committed data',true);
+            assert.equal(await open(b),9);
+            const outcomes=await Promise.all([a,b].map((p,i)=>p.evaluate(async i=>{const r=await storage.load();r.revision=10;r.data.packages[0].title='window '+i;try{await storage.save(9,r);return 'committed'}catch(e){return 'rejected: '+e.message}},i)));
+            assert.equal(outcomes.filter(x=>x==='committed').length,1);check('two-window compare-and-swap rejects stale write',true,outcomes);
+            const saved=await a.evaluate(()=>storage.load());assert.equal(saved.revision,10);
+            await b.reload();assert.equal(await open(b),10);assert.deepEqual(await b.evaluate(()=>storage.load()),saved);check('full reload persisted latest data',true);
+            await b.evaluate(()=>storage.close());
+            const r11=structuredClone(saved);r11.revision=11;r11.data.packages[0].boards[0].containers[0].text='will be corrupted';
+            await a.evaluate(r=>storage.save(10,r),r11);
+            await a.evaluate(async()=>{const db=await new Promise((ok,no)=>{const r=indexedDB.open('rc1-storage-isolated',2);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});await new Promise((ok,no)=>{const t=db.transaction(['data','objects'],'readwrite'),r=t.objectStore('data').get('head');r.onsuccess=()=>t.objectStore('objects').put('{"corrupted":true}',r.result.packages[0].boards[0].containers[0]);t.oncomplete=ok;t.onabort=()=>no(t.error)});db.close()});
+            const damaged=await a.evaluate(async()=>{try{await storage.load();return false}catch(e){return e.message.includes('校验失败')}});assert(damaged);assert.deepEqual(await a.evaluate(()=>storage.loadPrevious()),saved);check('corrupted head detected, previous checkpoint independent',true);
+            const recover=structuredClone(saved);recover.revision=12;await a.evaluate(r=>storage.save(11,r),recover);assert.deepEqual(await a.evaluate(()=>storage.load()),recover);check('explicit restore is a new committed revision',true);
+            await a.evaluate(()=>storage.close());assert(await a.evaluate(async()=>{try{await storage.load();return false}catch{return true}}));check('closed connection rejects requests',true);
+            assert.deepEqual(errors,[]);check('no uncaught browser errors',true);
+            await browser.close();const report={scope:'Real Chromium HTTP isolated test of exact RC1 storage modules, synthetic data; not full application E2E',checks};fs.writeFileSync('rc1-storage-report.json',JSON.stringify(report,null,2));console.log('RC1 STORAGE REPORT '+JSON.stringify(report));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc1-storage-report
+          path: rc1-storage-report.json
