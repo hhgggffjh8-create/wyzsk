@@ -19,7 +19,7 @@ checks=[]
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(args=['--no-sandbox'])
-        for w,h in [(320,568),(390,844),(800,360),(360,800),(1440,900)]:
+        for w,h in [(320,568),(390,844),(800,360),(360,800),(768,1024),(1440,900)]:
             mobile=w<1000
             page=browser.new_page(viewport={'width':w,'height':h},is_mobile=mobile,has_touch=mobile,service_workers='block')
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -48,10 +48,12 @@ try:
             dialog=target.locator('#overlay .modal')
             dialog.wait_for(state='visible')
             if mobile:
+                scroll_body=target.locator('#overlay .ks-mobile-dialog-body')
+                scroll_body.wait_for(state='visible')
                 dims=dialog.evaluate("""n=>{const r=n.getBoundingClientRect();return {top:r.top,left:r.left,bottom:r.bottom,right:r.right,w:innerWidth,h:innerHeight,scroll:n.scrollHeight,client:n.clientHeight}}""")
                 assert dims['top']>=-1 and dims['bottom']<=dims['h']+1 and dims['left']>=-1 and dims['right']<=dims['w']+1,dims
-                assert dims['scroll']>dims['client'],dims
-                dialog.evaluate("n=>n.scrollTop=n.scrollHeight")
+                assert scroll_body.evaluate('n=>n.scrollHeight>n.clientHeight'),dims
+                scroll_body.evaluate("n=>n.scrollTop=n.scrollHeight")
                 close=target.locator('#overlay .u42dialogclose')
                 close.evaluate("""n=>{let r=n.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight+1)throw Error('close hidden after scrolling')}""")
                 page.screenshot(path=str(out/f'mobile-dialog-{w}x{h}.png'))
@@ -62,6 +64,47 @@ try:
             assert not errors,errors
             checks.append({'viewport':f'{w}x{h}','status':'pass','realCreateDialog':True,'longDialogClose':True})
             page.close()
+        # Exercise actual manager create button repeatedly and use native dialog close.
+        page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block')
+        page.route('**/api/**',mock)
+        page.goto(url,wait_until='networkidle')
+        page.locator('#ks-new-project').click()
+        page.frame_locator('#ks-editor-frame').locator('#header').wait_for(timeout=20000)
+        target=next(f for f in page.frames if '/editor.html?' in f.url)
+        target.wait_for_function("typeof window.ksMobileDialogs==='object' && window.save?.__ksWrapped===true")
+        target.evaluate("() => {document.querySelector('#overlay').replaceChildren();go('manager');}")
+        # 100 actual open/close lifecycles; DOM button events are programmatic, not physical touches.
+        result=target.evaluate("""async () => {
+          const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+          for(let i=0;i<100;i++){
+            createPack();await next();
+            const d=ksMobileDialogs.inspect();
+            if(d.dialogs.length!==1||d.covers!==1||d.dialogs[0].overflow||d.dialogs[0].closeOutside)throw Error('open '+i+' '+JSON.stringify(d));
+            document.querySelector('#overlay .u42dialogclose').click();await next();
+            if(ksMobileDialogs.inspect().covers!==0)throw Error('residual cover '+i);
+          }
+          return {cycles:100,covers:ksMobileDialogs.inspect().covers};
+        }""")
+        checks.append({'openClose':result,'status':'pass'})
+        target.evaluate("createPack()")
+        # Keep a real form open across portrait/landscape changes without discarding draft values.
+        field=target.locator('#overlay .modal input').first
+        field.fill('旋转保留的未保存草稿')
+        for i in range(50):
+            w,h=(800,360) if i%2==0 else (390,844)
+            page.set_viewport_size({'width':w,'height':h})
+            page.wait_for_function(f"Math.abs(document.querySelector('#ks-editor-shell').getBoundingClientRect().width-{w})<=2",timeout=5000)
+            target.wait_for_function("ksMobileDialogs.inspect().dialogs.length===1 && !ksMobileDialogs.inspect().dialogs[0].overflow && !ksMobileDialogs.inspect().dialogs[0].closeOutside",timeout=5000)
+            assert field.input_value()=='旋转保留的未保存草稿'
+        # Respect native unsaved confirmation rather than removing it.
+        page.once('dialog',lambda d:d.dismiss())
+        target.locator('#overlay .u42dialogclose').click()
+        assert target.locator('#overlay .modal').count()==1
+        page.once('dialog',lambda d:d.accept())
+        target.locator('#overlay .u42dialogclose').click()
+        assert target.locator('#overlay .modal').count()==0
+        checks.append({'orientationChanges':50,'draftPreserved':True,'dirtyCloseConfirmation':True,'status':'pass'})
+        page.close()
         browser.close()
 finally:
     server.shutdown()
