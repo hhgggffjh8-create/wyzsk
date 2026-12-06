@@ -75,6 +75,16 @@ jobs:
         run: python tests/commercial-browser.py
       - name: Mobile dialog regression
         run: python commercial-patches/test-mobile-dialog.py global-web
+      - name: Package deployable source without installed dependencies
+        if: success()
+        run: |
+          tar --exclude='global-web/node_modules' --exclude='global-web/.git' -czf knowledge-studio-web-source.tar.gz global-web
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: knowledge-studio-web-source
+          path: knowledge-studio-web-source.tar.gz
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
