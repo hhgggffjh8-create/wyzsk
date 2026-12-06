@@ -2,7 +2,7 @@ name: Global Web commercial candidate acceptance
 on:
   push:
     branches: [test/global-web-commercial]
-    paths: ['global-web-overlay.zip']
+    paths: ['global-web-overlay.zip', 'commercial-patches/**', '.github/workflows/global-web-commercial.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,6 +49,8 @@ jobs:
       - name: Verify legacy source integrity
         working-directory: global-web
         run: python scripts/verify-baseline.py
+      - name: Apply mobile dialog patch
+        run: python commercial-patches/mobile-dialog-fix.py global-web
       - name: Production build
         working-directory: global-web
         run: npm run build
@@ -65,6 +67,8 @@ jobs:
       - name: Browser integration
         working-directory: global-web
         run: python tests/commercial-browser.py
+      - name: Mobile dialog regression
+        run: python commercial-patches/test-mobile-dialog.py global-web
       - uses: actions/upload-artifact@v4
         if: always()
         with:
