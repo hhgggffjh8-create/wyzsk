@@ -29,6 +29,8 @@ The read-only list matches a board container’s `componentResourceId` to the se
 
 展开比较结果里的 **对照版本的引用**，可查看对照资源的知识包、画板及实例数，不需要离开比较页。上方「引用当前版本的工程」对应目标资源，二者按资源 ID 独立统计。画板引用某版本，不代表它用到了发生变化的端口。
 
+若被删除或改型的是对照资源的输入或输出，且本机有画板引用它，可展开 **复查对照版本的接口连线**。例如计数器输出 `value` 改型时，只列出从该资源实例的 `value` 发出的明确连接，而非所有计数器。同一条连接即使两端都有变化，也只列一次。清单不会改动工程；不能据此判断脚本、方法、事件或未连接参数是否兼容。
+
 ## Storage and portability
 
 The browser uses IndexedDB for project persistence. The optional Python server stores private versioned knowledge packages in SQLite. Portable packages use the schema described in [knowledge-package-format.md](knowledge-package-format.md). Local project persistence, backup/checkpoint data and server versions are different mechanisms; they should not be treated as interchangeable.

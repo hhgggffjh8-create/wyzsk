@@ -4,6 +4,74 @@ function rc16Validate(q){if(q?.format!=='wk-release-v1'||typeof q.name!=='string
 function rc16Publish(q){q=rc16Validate(q);return k31Register(q.name,q.html,q.manifest)}
 function rc16Catalog(){return k31List().filter(r=>r.componentManifest?.id?.startsWith('wk.release.'))}
 function rc16Compatibility(a,b){const changes=[];for(let key of ['inputs','outputs','methods','events']){let next=new Map((b[key]||[]).map(x=>[x.name,x]));for(let p of a[key]||[]){let q=next.get(p.name);if(!q)changes.push({port:key+'.'+p.name,kind:'removed',breaking:true});else if((key==='inputs'||key==='outputs')&&q.type!==p.type)changes.push({port:key+'.'+p.name,kind:'type',breaking:true});next.delete(p.name)}for(let p of next.values())changes.push({port:key+'.'+p.name,kind:'added',breaking:false})}return {breaking:changes.some(x=>x.breaking),changes}}
+// Inspect only explicit wires on the reference resource. A component being
+// present on a board is not enough: the endpoint and port must both match.
+function rc16LinkReview(base, usage, changes) {
+  const ports = new Map();
+  for (const change of changes) {
+    if (change.breaking && /^(inputs|outputs)\./.test(change.port)) {
+      ports.set(change.port, change.kind === 'removed' ? '删除' : '类型变化');
+    }
+  }
+  if (!ports.size || !usage.length) return null;
+
+  const body = el('div', {class: 'stack'});
+  const review = el('details', {},
+    el('summary', {text: '复查对照版本的接口连线', style: {cursor: 'pointer', padding: '10px 0'}}),
+    el('small', {text: '只列出使用变更输入或输出的明确连线，不代表运行故障。未检查脚本、方法、事件或未接线的参数。'}),
+    body);
+  review.addEventListener('toggle', () => {
+    if (!review.isConnected || !review.open || body.childElementCount) return;
+    let unresolved = 0;
+    for (const {p} of usage) {
+      if (!Array.isArray(p.componentLinks) || !p.componentLinks.length) continue;
+      // Instance IDs are scoped to a package. Do not guess ambiguous endpoints.
+      const byId = new Map();
+      for (const [i, board] of p.boards.entries()) {
+        for (const c of board.containers) {
+          if (!c.id) continue;
+          byId.set(c.id, byId.has(c.id) ? null : {
+            resource: c.componentResourceId, page: i + 1, board: board.name, name: c.name
+          });
+        }
+      }
+      const rows = [];
+      for (const link of p.componentLinks) {
+        const from = byId.get(link?.from), to = byId.get(link?.to);
+        if (!from || !to || typeof link.output !== 'string' || typeof link.input !== 'string') {
+          unresolved++;
+          continue;
+        }
+        const out = from.resource === base.id && ports.get('outputs.' + link.output);
+        const input = to.resource === base.id && ports.get('inputs.' + link.input);
+        if (!out && !input) continue;
+        rows.push({from, to, link, out, input});
+      }
+      if (!rows.length) continue;
+      const list = el('ol', {style: {paddingInlineStart: '1.5em'}});
+      const more = btn('继续显示连线', appendRows);
+      function endpoint(node, port, reason) {
+        return '第 ' + node.page + ' 张 ' + (node.board || '未命名画板') + ' / ' +
+          (node.name || '未命名组件') + ' · ' + port + (reason ? '（' + reason + '）' : '');
+      }
+      function appendRows() {
+        const offset = list.childElementCount;
+        for (const {from, to, link, out, input} of rows.slice(offset, offset + 30)) {
+          list.append(el('li', {text: endpoint(from, '输出 ' + link.output, out) +
+            ' → ' + endpoint(to, '输入 ' + link.input, input)}));
+        }
+        if (list.childElementCount === rows.length) more.remove();
+      }
+      body.append(el('section', {}, el('h4', {text: p.title + ' · ' + rows.length + ' 条连线'}),
+        el('small', {text: '知识包 ID：' + p.id}), list, more));
+      appendRows();
+    }
+    if (!body.childElementCount) body.append(el('p', {text: '未匹配到使用这些变更端口的明确连线。'}));
+    if (unresolved) body.append(el('small', {text: '这些知识包中另有 ' + unresolved + ' 条连线无法确认端点，未计入。'}));
+  });
+  return review;
+}
+
 // Compare the selected reference to the current resource. Never infer which
 // version is newer: an author may be considering a rollback or an imported copy.
 function rc16ComparePanel(current, candidates) {
@@ -51,6 +119,8 @@ function rc16ComparePanel(current, candidates) {
         el('ul', {}, rows.map(change => el('li', {text: describe(change, source)})))));
     }
     const usage = k31Usage(base);
+    const links = rc16LinkReview(base, usage, result.changes);
+    if (links) output.append(links);
     const boardCount = usage.reduce((sum, entry) => sum + entry.boards.length, 0);
     output.append(el('details', {},
       el('summary', {
