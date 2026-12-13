@@ -15,6 +15,15 @@ The browser requires manifest format `knowledge-studio-package`, schema `1` and 
 
 External references and omitted package-level features are recorded rather than silently assumed to be portable. The format does not establish authenticity or grant permission to execute embedded code. A matching digest verifies integrity against the manifest, not trust.
 
+## Desktop to mobile / 电脑制作，手机学习
+
+1. 在电脑端编辑工程，打开 **发布 → 导出到手机**，核对资源、未包含的模块和外部依赖，确认后下载 `.kspkg`。原有 ZIP、单文件 HTML 和全馆备份仍分别可用。
+2. 把文件传到手机，在知识馆首页或「工具」点 **导入知识包**。校验须使用支持 Web Crypto 的安全环境（例如 HTTPS）。文件校验只检查内容与清单是否相符，不能证明作者身份；只导入可信来源的内容。
+3. 确认 **导入独立副本** 后才会创建新的 ID。保存成功再点 **开始学习**。若提示未保存，请保留原文件，恢复浏览器本机存储后重试保存，不必重复导入。
+4. 旧版 ZIP 没有可移植清单，会单独提示导入范围。要保留旧版完整工程，请用电脑端「导入知识包 ZIP」。标为 `.kspkg` 却没有清单的文件会在学习入口被拒绝。
+
+The browser smoke suite transfers the actual downloaded bytes between separate desktop and mobile Chromium profiles. It covers a new two-board package, persistence and reopen, two interacting HTML components, cancellation, manifest removal, altered content with valid ZIP CRCs, and a failed storage write followed by a retry. This does not exercise a physical handset or native Android file handling.
+
 ## Example
 
 Download [sample.kspkg](../web/examples/sample.kspkg) and import it using the application's portable package interface with test data. The browser regression test decodes the sample, re-encodes it, checks the restored package identity, title and counts, and rejects an invalid file. It does not cover every possible package, nor verify every user interface action.

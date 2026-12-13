@@ -1,0 +1,153 @@
+// Reuse schema 1 and the existing project transaction; no new storage or sync format.
+const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTransfer() {
+  const panel = () => el('div', {
+    class: 'stack', style: {overflowWrap: 'anywhere', minWidth: '0'},
+    // The file picker and consent checkbox are not unsaved document edits.
+    oninput: event => event.stopPropagation()
+  });
+  const message = (text) => el('p', {text, role: 'status', 'aria-live': 'polite'});
+
+  function review(model, label, action, run) {
+    const {p, rs, manifest} = model;
+    const details = panel();
+    details.append(
+      el('strong', {text: p.title}),
+      el('span', {text: p.boards.length + ' 张画板 · ' + rs.length + ' 项资源 · ' +
+        rs.filter(r => r.kind === 'component').length + ' 个 HTML 组件'})
+    );
+    if (manifest.omitted.length || manifest.external.length) {
+      details.append(el('small', {text: '未包含的模块：' +
+        (manifest.omitted.join('、') || '无') + '。外部依赖：' +
+        manifest.external.length + ' 项，不会自动下载。'}));
+    }
+    const submit = btn(action, () => {
+      if (ack.checked && details.isConnected) return run();
+    }, 'primary');
+    const ack = el('input', {type: 'checkbox'});
+    submit.disabled = true;
+    ack.onchange = () => { submit.disabled = !ack.checked; };
+    details.append(el('label', {
+      style: {display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px'}
+    }, ack, el('span', {text: label})), submit);
+    return details;
+  }
+
+  async function exportForLearning(p) {
+    if (p !== pack() || preview || v8Report(p).issues.some(x => x.level === 'error')) {
+      return toast('请返回当前工程并修复阻断问题');
+    }
+    const status = message('正在打包画板和依赖资源…');
+    const root = panel();
+    root.append(status);
+    const close = modal('导出到手机', root);
+    try {
+      const {model, blob, manifest} = await u89Encode(p, state.resources);
+      if (!root.isConnected) return;
+      status.textContent = '把文件传到手机，在知识馆点「导入知识包」。只导出当前工程的可移植内容，不是全馆备份。';
+      root.append(review({...model, manifest}, '我已核对导出范围和可分享的内容', '下载 .kspkg', () => {
+        download(blob, safeName(model.p.title) + '.kspkg');
+        close();
+      }));
+    } catch (error) {
+      status.textContent = '未能生成文件：' + error.message;
+    }
+  }
+
+  // Keep ZIP, HTML and whole-library backup as separate, unchanged choices.
+  function ksTransferCard(p) {
+    return el('article', {}, el('h3', {text: '手机学习包'}),
+      el('p', {text: '带校验的 .kspkg 文件，传到手机后导入学习。'}),
+      btn('导出到手机', () => exportForLearning(p), 'primary'));
+  }
+
+  function m34Import() {
+    const root = panel();
+    const file = el('input', {
+      type: 'file', accept: '.kspkg,.zip,.wkpack,application/zip,application/octet-stream',
+      'aria-label': '选择知识包文件', style: {width: '100%', maxWidth: '100%'}
+    });
+    const status = message('选择电脑导出的 .kspkg 文件，也支持旧版工程 ZIP。');
+    const details = panel();
+    root.append(file, status, details);
+    const close = modal('导入知识包', root);
+    const cancel = root.closest('.modal').querySelector('.u42dialogfoot button');
+    let request = 0;
+    file.onchange = async () => {
+      const current = ++request;
+      const selected = file.files[0];
+      details.replaceChildren();
+      if (!selected) {
+        status.textContent = '请选择知识包文件。';
+        return;
+      }
+      status.textContent = '正在检查文件，尚未写入知识馆…';
+      try {
+        const model = await u89Decode(selected);
+        if (current !== request || !root.isConnected) return;
+        if (model.legacy && /\.kspkg$/i.test(selected.name)) {
+          throw Error('缺少 .kspkg 完整性清单，请重新导出。');
+        }
+        status.textContent = model.legacy ?
+          '旧版 ZIP 无 SHA-256 清单，仅导入兼容内容。保留完整工程请用电脑端「导入知识包 ZIP」。' :
+          'SHA-256 校验通过。校验不代表来源可信，学习时可能运行交互脚本。';
+        details.append(review(model, '我信任文件来源，已核对脚本风险和导入范围',
+          '导入独立副本', () => saveCopy(model)));
+      } catch (error) {
+        if (current === request) status.textContent = '未导入：' + error.message;
+      }
+    };
+
+    async function saveCopy(model) {
+      let id;
+      try {
+        id = u89Commit(model).p.id;
+      } catch (error) {
+        status.textContent = '未导入：' + error.message;
+        return;
+      }
+      // Replace the confirmation immediately. Retries only flush the original copy.
+      file.remove();
+      details.replaceChildren();
+      clearTimeout(saveTimer);
+      if (cancel) cancel.textContent = '返回知识馆';
+      if (screen === 'home' && wk13Role === 'learn') render();
+      await persist(id);
+    }
+
+    async function persist(id) {
+      details.replaceChildren();
+      status.textContent = '正在保存到本机…';
+      const saved = await v8Flush();
+      if (!root.isConnected) {
+        if (!saved) toast('知识包尚未保存到本机，请保留原文件');
+        return;
+      }
+      const p = state.packages.find(q => q.id === id);
+      if (!p) {
+        status.textContent = '未找到导入的副本，请返回知识馆确认。';
+        return;
+      }
+      if (!saved) {
+        status.textContent = '副本暂在内存中，尚未保存到本机。请保留原文件。' + r26Status;
+        details.append(btn('重试保存', () => persist(id), 'primary'));
+        return;
+      }
+      status.textContent = '《' + p.title + '》已保存到本机，原有知识包不变。';
+      details.append(btn('开始学习', () => {
+        close();
+        wk13Read(p, {restart: true});
+      }, 'primary'));
+    }
+  }
+
+  // In Tools the same action already has a dedicated entry.
+  function ksTransferEntry(intro, page) {
+    const count = intro.querySelector('.v41mobilecount');
+    count.hidden = page !== 'tools';
+    const entry = intro.querySelector('button');
+    if (page === 'tools') entry?.remove();
+    else if (!entry) intro.append(btn('导入知识包', m34Import));
+  }
+
+  return {ksTransferCard, ksTransferEntry, m34Import};
+})();

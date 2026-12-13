@@ -6,6 +6,7 @@ import http.server
 import threading
 import time
 from playwright.sync_api import sync_playwright, expect
+from package_transfer import exercise_transfer
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "web" / "dist"
@@ -136,6 +137,7 @@ def main():
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch()
+                exercise_transfer(browser, f"http://127.0.0.1:{server.server_port}/index.html", OUT)
                 for name, viewport in [("desktop", {"width": 1440, "height": 900}), ("mobile", {"width": 390, "height": 844})]:
                     context = browser.new_context(viewport=viewport, is_mobile=name=="mobile", has_touch=name=="mobile")
                     page = context.new_page()
