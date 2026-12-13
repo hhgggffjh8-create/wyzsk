@@ -55,14 +55,14 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       style: {maxHeight: 'min(32vh, 16rem)', overflowY: 'auto', overflowWrap: 'anywhere'}
     }, el('small', {text: hint}), list, more);
     const section = el('details', {style: {minWidth: '0'}},
-      el('summary', {text: title + ' · ' + items.length + ' 项',
+      el('summary', {text: title,
         style: {cursor: 'pointer', minHeight: '44px', padding: '10px 0'}}), body);
     function appendPage() {
       const start = list.childElementCount;
       for (const item of items.slice(start, start + 12)) {
         const [kind, name] = describe(item);
         list.append(el('li', {style: {marginBottom: '6px'}},
-          el('strong', {text: kind + '：'}), el('bdi', {text: name})));
+          el('strong', {}, el('bdi', {text: kind}), '：'), el('bdi', {text: name})));
       }
       if (list.childElementCount === items.length) more.remove();
       else more.textContent = '继续查看（剩余 ' + (items.length - list.childElementCount) + ' 项）';
@@ -80,20 +80,34 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
     return ['其他声明', name];
   }
 
+  function componentEntry(resource) {
+    const manifest = resource.componentManifest;
+    const title = fileLabel(manifest?.title) || '未注明组件名';
+    const name = fileLabel(resource.name);
+    const version = fileLabel(manifest?.version);
+    return [title, (name ? '文件 ' + name : '未注明文件名') + ' · ' +
+      (version ? '声明版本 ' + version : '未声明版本')];
+  }
+
   function review(model, label, action, run) {
     const {p, rs, manifest} = model;
+    const components = rs.filter(r => r.kind === 'component');
     const details = panel();
     details.append(
       el('strong', {text: p.title}),
       el('span', {text: p.boards.length + ' 张画板 · ' + rs.length + ' 项资源 · ' +
-        rs.filter(r => r.kind === 'component').length + ' 个 HTML 组件'})
+        components.length + ' 个 HTML 组件'})
     );
+    if (components.length) {
+      details.append(reviewList('查看 HTML 组件名称和版本',
+        '仅显示文件声明，不会打开组件。名称和版本不能证明来源可信。', components, componentEntry));
+    }
     if (manifest.omitted.length) {
       details.append(el('small', {text: '未包含的模块：' + manifest.omitted.join('、')}));
     }
     if (manifest.external.length) {
-      details.append(reviewList('包外内容（不会自动下载）', '按文件声明列出，未检查本机是否已有这些内容。',
-        manifest.external, externalEntry));
+      details.append(reviewList('包外内容（不会自动下载） · ' + manifest.external.length + ' 项',
+        '按文件声明列出，未检查本机是否已有这些内容。', manifest.external, externalEntry));
     }
     const guide = ksLearningGuide(p, {expanded: true});
     if (guide) details.append(guide);
