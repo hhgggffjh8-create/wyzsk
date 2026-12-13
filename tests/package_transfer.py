@@ -1,5 +1,6 @@
 """Exercise the real file exchange between two isolated browser profiles."""
 import io
+import re
 import zipfile
 from tempfile import TemporaryDirectory
 
@@ -231,7 +232,8 @@ def exercise_offline_components(chromium, url, out, data):
 
         context, page = start(profile, offline=True)
         try:
-            tap(page, "继续")
+            resume = page.locator(".ksv14-home > .u77continue")
+            resume.get_by_role("button", name=re.compile(r"^继续(?:\s|$)")).tap()
             frame = page.frame_locator("iframe.u77frame")
             components = frame.locator("iframe.componentRuntimeFrame")
             expect(components).to_have_count(2)

@@ -1,4 +1,5 @@
 """Learning position and notes must survive a full Chromium process restart."""
+import re
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect
@@ -66,11 +67,13 @@ def exercise_resume(chromium, url, out, sample):
 
         context, page = start(profile)
         try:
-            expect(page.locator(".ksv14-home > .u77continue")).to_contain_text("上次读到 2 / 2 · 实际应用")
+            resume = page.locator(".ksv14-home > .u77continue")
+            expect(resume).to_contain_text("上次读到 2 / 2 · 实际应用")
             card = page.locator(".m34card[data-ksv34-key='p:" + package["id"] + "']")
             expect(card).to_contain_text("上次读到 2 / 2 · 实际应用")
             shot(page, "03-restarted")
-            click(page, "继续")
+            # Same-title copies include the package and copy label in the accessible name.
+            resume.get_by_role("button", name=re.compile(r"^继续(?:\s|$)")).click()
             verify_board(page, 1, "车辆动力学")
             assert page.evaluate("u77Active") == package
             shot(page, "04-resume")
