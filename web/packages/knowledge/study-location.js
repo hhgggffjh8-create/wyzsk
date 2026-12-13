@@ -71,6 +71,21 @@ const ksStudy = (() => {
     return {title, action};
   }
 
+  // The due list has already matched the learning key. Only describe the target;
+  // selecting a rating and opening the package are still separate actions.
+  function reviewTarget(p, id, packageTitle) {
+    if (!p || typeof id !== 'string' || !id || p.boards.filter(b => b.id === id).length !== 1) {
+      return {title: packageTitle || '原知识包不可用', hint: '无法确认复习画板'};
+    }
+    const title = (packageTitle || '未命名知识包') + ' · 复习目标 ' + pageLabel(p, id);
+    if (u77ResumeId(p, id) !== id) return {title, hint: '请按原学习路径解锁此页'};
+    const resume = u77ResumeId(p);
+    if (!resume) return {title, hint: '暂无可用的续读位置'};
+    if (resume === id) return {title, hint: '续读位置就是这页'};
+    const index = p.boards.findIndex(b => b.id === resume);
+    return {title, hint: '续读位置是第 ' + (index + 1) + ' 页，请按目标页码切换'};
+  }
+
   function capture(item) {
     const p = u77Active;
     if (screen !== 'reader' || !p || item?.key !== 'p:' + p.id || wk13Active?.id !== p.id) return null;
@@ -229,5 +244,5 @@ const ksStudy = (() => {
     paint();
   }
 
-  return {record, resumeLabel, planPage, notes};
+  return {record, resumeLabel, planPage, reviewTarget, notes};
 })();
