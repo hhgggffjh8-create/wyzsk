@@ -25,7 +25,7 @@ The browser uses IndexedDB for project persistence. The optional Python server s
 
 ## Android
 
-The Kotlin Android host bundles the web build in `android/app/src/main/assets/`. When updating the shared runtime, rebuild the web app and copy its output into Android assets before rebuilding the APK. The currently bundled assets are the original candidate; CI building Android does not establish that they have been regenerated from every later web change.
+The Kotlin Android host bundles the web build in `android/app/src/main/assets/`. When updating the shared runtime, rebuild the web app and copy its output into Android assets before rebuilding the APK. The checked-in assets are the original candidate. CI downloads the fresh web build, synchronizes the six runtime files, builds the APK and verifies their SHA-256 hashes inside the APK.
 
 ## Contributing
 

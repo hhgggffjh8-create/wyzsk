@@ -22,12 +22,17 @@ The browser suite also checks the sample package codec and uses actual UI button
 
 The browser smoke workflow pins Ubuntu 24.04 for compatibility with the tested Playwright version. Screenshots are produced from real browser sessions and attached to workflow runs when available. These are desktop and mobile viewport checks, not Android hardware tests.
 
-Android debug build (JDK 17, Android SDK 35):
+Android debug build (JDK 17, Android SDK 35; run from the repository root):
 
 ```sh
+npm --prefix web ci
+npm --prefix web run build
+python3 scripts/sync_android_assets.py
 cd android
 ./gradlew :app:assembleDebug
 ```
+
+From the repository root, verify APK asset parity with `python3 scripts/sync_android_assets.py --apk android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Manual release gates
 

@@ -42,18 +42,21 @@ npm ci
 npm run dev
 ```
 
-Production build: `npm run build`. Preview: `npm run preview`. The output is `web/dist/`. The original web README describes the earlier monorepo; use the paths above for this repository.
+Production build: `npm run build`. Preview: `npm run preview`. The output is `web/dist/`. See the [web developer guide](web/README.md).
 
 ### Android
 
-Use JDK 17 or 21 and Android SDK Platform 35. Open `android/` in Android Studio or run:
+Use JDK 17 or 21 and Android SDK Platform 35. From the repository root, rebuild the web runtime before packaging Android:
 
 ```sh
+npm --prefix web ci
+npm --prefix web run build
+python3 scripts/sync_android_assets.py
 cd android
 ./gradlew :app:assembleDebug
 ```
 
-On Windows use `gradlew.bat :app:assembleDebug`. Use test devices and debug builds; production signing keys must remain private.
+CI also compares all six bundled web files with the fresh web build after packaging. See the [Android developer guide](android/README.md). On Windows use `gradlew.bat :app:assembleDebug`. Use test devices and debug builds; production signing keys must remain private.
 
 ### Server (optional)
 
