@@ -40,6 +40,37 @@ const ksStudy = (() => {
     return (memoryOnly ? '本次会话 · ' : '上次读到 ') + pageLabel(p, id);
   }
 
+  // A plan stores the learning key and board ID. Its title is for display only.
+  function planPage(entry, p, packageTitle) {
+    const {key, id} = entry;
+    if (!p) return {title: '原知识包不可用', hint: '知识包已移除或学习设置已变化'};
+    const exactBoard = () => typeof id === 'string' && id.length > 0 && p.boards.filter(b => b.id === id).length === 1;
+    if (!exactBoard()) return {title: packageTitle, hint: '原画板已移除或标识不唯一'};
+    const title = packageTitle + ' / ' + pageLabel(p, id);
+    if (u77ResumeId(p, id) !== id) return {title, hint: '请按原学习路径解锁此页'};
+
+    // Don't replace an active experiment or editing session to visit a plan.
+    const atLibrary = () => screen === 'home' && wk13Role === 'learn' && !preview;
+    if (!atLibrary()) return {title, hint: '可从知识馆首页的学习计划打开这页'};
+
+    const action = btn('打开这页', () => {
+      if (!atLibrary() || u65Runtime.busy || u65Runtime.armed) return toast('请先结束当前操作并返回知识馆');
+      if (!u78Data.plans.includes(entry) || entry.key !== key || entry.id !== id ||
+          u78Pack(key) !== p || state.packages.filter(q => q.id === p.id).length !== 1 ||
+          !exactBoard() || u77ResumeId(p, id) !== id) {
+        return toast('计划或画板已变化，请重新打开学习计划');
+      }
+      if (!ks111MayNavigate()) return;
+      const box = action.closest('#overlay .u78modal');
+      if (!box?.u42Close) return toast('请重新打开学习计划');
+      box.u42Close();
+      if (box.isConnected) return; // The learner declined to discard unsaved inputs.
+      wk13Read(p, {studyBoard: id});
+    });
+    action.setAttribute('aria-label', '打开这页：' + title);
+    return {title, action};
+  }
+
   function capture(item) {
     const p = u77Active;
     if (screen !== 'reader' || !p || item?.key !== 'p:' + p.id || wk13Active?.id !== p.id) return null;
@@ -198,5 +229,5 @@ const ksStudy = (() => {
     paint();
   }
 
-  return {record, resumeLabel, notes};
+  return {record, resumeLabel, planPage, notes};
 })();
