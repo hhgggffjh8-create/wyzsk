@@ -41,6 +41,45 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
   });
   const message = (text) => el('p', {text, role: 'status', 'aria-live': 'polite'});
 
+  // Package metadata is file-provided text, not markup or a list of links to visit.
+  function fileLabel(value) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    return text.length > 500 ? text.slice(0, 500) + '…（仅显示开头）' : text;
+  }
+
+  function reviewList(title, hint, items, describe) {
+    const list = el('ol', {style: {paddingInlineStart: '1.5em', margin: '6px 0'}});
+    const more = btn('继续查看', appendPage);
+    const body = el('div', {
+      role: 'region', 'aria-label': title, tabindex: '0',
+      style: {maxHeight: 'min(32vh, 16rem)', overflowY: 'auto', overflowWrap: 'anywhere'}
+    }, el('small', {text: hint}), list, more);
+    const section = el('details', {style: {minWidth: '0'}},
+      el('summary', {text: title + ' · ' + items.length + ' 项',
+        style: {cursor: 'pointer', minHeight: '44px', padding: '10px 0'}}), body);
+    function appendPage() {
+      const start = list.childElementCount;
+      for (const item of items.slice(start, start + 12)) {
+        const [kind, name] = describe(item);
+        list.append(el('li', {style: {marginBottom: '6px'}},
+          el('strong', {text: kind + '：'}), el('bdi', {text: name})));
+      }
+      if (list.childElementCount === items.length) more.remove();
+      else more.textContent = '继续查看（剩余 ' + (items.length - list.childElementCount) + ' 项）';
+    }
+    section.addEventListener('toggle', () => {
+      if (section.open && !list.childElementCount) appendPage();
+    });
+    return section;
+  }
+
+  function externalEntry(item) {
+    const name = fileLabel(item?.name) || fileLabel(item?.id) || fileLabel(item) || '未注明名称';
+    if (item?.kind === '学习前置知识') return ['前置知识（建议先学）', name];
+    if (item?.kind === '跨包知识关系（未打包）') return ['跨包关系（未打包）', name];
+    return ['其他声明', name];
+  }
+
   function review(model, label, action, run) {
     const {p, rs, manifest} = model;
     const details = panel();
@@ -49,10 +88,12 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       el('span', {text: p.boards.length + ' 张画板 · ' + rs.length + ' 项资源 · ' +
         rs.filter(r => r.kind === 'component').length + ' 个 HTML 组件'})
     );
-    if (manifest.omitted.length || manifest.external.length) {
-      details.append(el('small', {text: '未包含的模块：' +
-        (manifest.omitted.join('、') || '无') + '。外部依赖：' +
-        manifest.external.length + ' 项，不会自动下载。'}));
+    if (manifest.omitted.length) {
+      details.append(el('small', {text: '未包含的模块：' + manifest.omitted.join('、')}));
+    }
+    if (manifest.external.length) {
+      details.append(reviewList('包外内容（不会自动下载）', '按文件声明列出，未检查本机是否已有这些内容。',
+        manifest.external, externalEntry));
     }
     const guide = ksLearningGuide(p, {expanded: true});
     if (guide) details.append(guide);
