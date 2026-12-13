@@ -24,8 +24,32 @@ def exercise_editor(page, name):
     dialog = page.get_by_role("dialog").filter(has_text="创建知识包")
     expect(dialog).to_be_visible()
     dialog.locator("input:visible").first.fill("CI cancelled package")
-    dialog.get_by_role("button", name="取消", exact=True).click()
-    expect(dialog).to_have_count(0)
+    confirmations = []
+    def confirm_discard(prompt):
+        confirmations.append((prompt.type, prompt.message))
+        if prompt.type == "confirm" and any(word in prompt.message for word in ("关闭", "放弃", "丢失", "取消")):
+            prompt.accept()
+        else:
+            prompt.dismiss()
+    page.on("dialog", confirm_discard)
+    try:
+        dialog.get_by_role("button", name="取消", exact=True).click()
+        expect(dialog).to_have_count(0)
+    except Exception:
+        page.screenshot(path=str(OUT / f"{name}-cancel-failure.png"))
+        print("Cancel diagnostics:", page.evaluate("""() => ({
+            overlays: document.querySelectorAll('#overlay .modalcover').length,
+            title: document.querySelector('#overlay .modal h2')?.innerText,
+            buttons: [...document.querySelectorAll('#overlay button')].map(b => ({
+                text: b.innerText, disabled: b.disabled, inert: !!b.closest('[inert]'),
+                ariaDisabled: b.getAttribute('aria-disabled')
+            })),
+            toast: document.querySelector('#toast')?.innerText
+        })"""), "native confirmations:", confirmations, flush=True)
+        raise
+    finally:
+        page.remove_listener("dialog", confirm_discard)
+    assert all(kind == "confirm" and any(word in msg for word in ("关闭", "放弃", "丢失", "取消")) for kind, msg in confirmations), confirmations
     assert page.evaluate("state.packages.length") == initial, "cancel changed package count"
     create.click()
     expect(dialog).to_be_visible()
