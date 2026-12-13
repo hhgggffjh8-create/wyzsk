@@ -1,3 +1,37 @@
+// The same author-provided guide appears on both sides of a transfer. Never
+// render package markup or run a component just to explain a learning task.
+function ksLearningGuide(p, {expanded = false} = {}) {
+  const learning = p?.learning;
+  if (learning?.enabled !== true) return null;
+  const rows = [
+    ['学习目标', learning.goals],
+    ['如何学习', learning.study],
+    ['如何应用', learning.application]
+  ].filter(([, value]) => typeof value === 'string' && value.trim());
+  if (!rows.length) return null;
+
+  const heading = ['作者的学习导览'];
+  if (['基础', '中级', '进阶'].includes(learning.difficulty)) heading.push(learning.difficulty);
+  if (Number.isFinite(learning.minutes) && learning.minutes > 0) {
+    heading.push('预计 ' + learning.minutes + ' 分钟');
+  }
+  const body = el('div', {
+    role: 'region', 'aria-label': '学习导览内容', tabindex: '0',
+    style: {maxHeight: 'min(28vh, 14rem)', overflowY: 'auto', overflowWrap: 'anywhere'}
+  });
+  for (const [title, value] of rows) {
+    body.append(el('strong', {text: title}), el('p', {
+      text: value.trim(), dir: 'auto', style: {whiteSpace: 'pre-wrap', margin: '4px 0 10px'}
+    }));
+  }
+  const guide = el('details', {style: {minWidth: '0'}},
+    el('summary', {text: heading.join(' · '), style: {
+      minHeight: '44px', padding: '10px 0', cursor: 'pointer', fontWeight: '600'
+    }}), body);
+  guide.open = expanded;
+  return guide;
+}
+
 // Reuse schema 1 and the existing project transaction; no new storage or sync format.
 const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTransfer() {
   const panel = () => el('div', {
@@ -20,6 +54,8 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
         (manifest.omitted.join('、') || '无') + '。外部依赖：' +
         manifest.external.length + ' 项，不会自动下载。'}));
     }
+    const guide = ksLearningGuide(p, {expanded: true});
+    if (guide) details.append(guide);
     const submit = btn(action, () => {
       if (ack.checked && details.isConnected) return run();
     }, 'primary');
@@ -56,7 +92,7 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
   // Keep ZIP, HTML and whole-library backup as separate, unchanged choices.
   function ksTransferCard(p) {
     return el('article', {}, el('h3', {text: '手机学习包'}),
-      el('p', {text: '带校验的 .kspkg 文件，传到手机后导入学习。'}),
+      el('p', {text: '带校验的 .kspkg 供手机导入。可在「学习设置」填写导览。'}),
       btn('导出到手机', () => exportForLearning(p), 'primary'));
   }
 

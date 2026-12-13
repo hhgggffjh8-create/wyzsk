@@ -22,6 +22,8 @@ External references and omitted package-level features are recorded rather than 
 3. 确认 **导入独立副本** 后才会创建新的 ID。保存成功再点 **开始学习**。若提示未保存，请保留原文件，恢复浏览器本机存储后重试保存，不必重复导入。
 4. 旧版 ZIP 没有可移植清单，会单独提示导入范围。要保留旧版完整工程，请用电脑端「导入知识包 ZIP」。标为 `.kspkg` 却没有清单的文件会在学习入口被拒绝。
 
+**学习导览。** 作者在「学习设置 → 目标」启用学习中心，填写学习目标、如何学习、如何应用中的任一项并保存。电脑导出和手机导入的确认页复用 `package.json` 里的 `learning.goals`、`learning.study`、`learning.application`，以可折叠的纯文字呈现。没有导览也可正常分享。导览来自文件作者，不代表知识馆审核或推荐。
+
 The browser smoke suite transfers the actual downloaded bytes between separate desktop and mobile Chromium profiles. It covers a new two-board package, persistence and reopen, two interacting HTML components, cancellation, manifest removal, altered content with valid ZIP CRCs, and a failed storage write followed by a retry. This does not exercise a physical handset or native Android file handling.
 
 ## Interactive view / 手机实验
