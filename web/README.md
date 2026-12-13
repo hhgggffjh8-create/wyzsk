@@ -17,6 +17,22 @@ npm run preview
 
 `packages/order.json` 定义构建顺序，`apps/web/vite.config.ts` 负责组合源码并生成离线资源。编辑源码时避免直接修改生成后的 HTML。
 
+## 打包网页与源码
+
+在仓库或网页源码包的根目录执行（Node.js 及 Python 3.10+）：
+
+```sh
+npm --prefix web ci
+npm --prefix web run build
+python3 scripts/package_web.py
+```
+
+- `web/dist/` 包含 6 个运行文件和原样复制的 `LICENSE`、`THIRD_PARTY_NOTICES.md`。只会复制指定的图标和清单，不会自动收录 `public/` 里的其他文件。
+- 根目录 `dist/` 下生成 `Knowledge-Studio-Web-Production.zip`（部署用）和 `Knowledge-Studio-Web-Source.zip`（可重建的网页源码、示例、文档与测试）。发布网页时只部署前者的内容，不要部署整个仓库。
+- 脚本按清单和模块顺序表选取文件，逐项比对压缩包中的路径和字节。新增构建输入时请同步更新清单。此检查不能判断源码是否含敏感内容，也不代替第三方授权审查。
+
+CI 的 `web-build` 和 `web-source` 来自当前提交；不会改写 `releases/` 里的历史版本。
+
 ## 数据与测试
 
 浏览器项目数据使用 IndexedDB。可移植格式参见 [知识包格式](../docs/knowledge-package-format.md)，示例位于 `examples/sample.kspkg`。使用测试数据并定期导出备份。

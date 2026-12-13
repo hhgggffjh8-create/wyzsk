@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import ts from 'typescript'
 import order from '../../packages/order.json'
 
@@ -16,7 +16,7 @@ function assemble() {
 }
 export default defineConfig({
   root: 'apps/web',
-  build: { outDir: '../../dist', emptyOutDir: true, rollupOptions: { input: resolve('apps/web/entry.ts') } },
+  build: { outDir: '../../dist', emptyOutDir: true, copyPublicDir: false, rollupOptions: { input: resolve('apps/web/entry.ts') } },
   plugins: [{
     name: 'knowledge-studio',
     configureServer(server) {
@@ -29,6 +29,15 @@ export default defineConfig({
     },
     generateBundle(_, bundle) {
       for (const name of Object.keys(bundle)) delete bundle[name]
+      // Never recursively copy local files from public/ into a distribution.
+      for (const input of ['apps/web/public/icon-192.png', 'apps/web/public/icon-512.png',
+                           'apps/web/public/manifest.webmanifest', '../LICENSE', '../THIRD_PARTY_NOTICES.md']) {
+        const path = resolve(input)
+        if (realpathSync(path) !== path) throw new Error('Unexpected asset symlink: ' + input)
+        const source = readFileSync(path)
+        if (!source.length) throw new Error('Empty distribution file: ' + input)
+        this.emitFile({type: 'asset', fileName: basename(path), source})
+      }
       const html = assemble().replace('<head>', '<head><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png">').replace(/<\/body>(?=\s*<\/html>\s*$)/i, '<script src="./offline.js"></script></body>')
       const hash = createHash('sha256').update(html).digest('hex')
       this.emitFile({type:'asset',fileName:'index.html',source:html})
