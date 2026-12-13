@@ -7,6 +7,7 @@ import threading
 import time
 from playwright.sync_api import sync_playwright, expect
 from package_transfer import exercise_transfer
+from study_resume import exercise_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "web" / "dist"
@@ -177,6 +178,7 @@ def main():
                     print(f"PASS {name}: startup and reload")
                     context.close()
                 browser.close()
+                exercise_resume(p.chromium, url, OUT, SAMPLE)
         finally:
             server.shutdown()
     print("Browser smoke, package codec and package creation persistence checks. Full editing, recovery and Android hardware tests remain separate.")
