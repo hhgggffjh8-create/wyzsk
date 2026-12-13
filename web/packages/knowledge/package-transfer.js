@@ -321,6 +321,12 @@ const {ksTransferCard, ksTransferEntry, m34Import, ksCopyLabels, ksCopyBadge} = 
         return;
       }
       status.textContent = '《' + p.title + '》已保存到本机，原有知识包不变。';
+      const copy = ksCopyLabels(state.packages).get('p:' + id);
+      if (copy) {
+        status.append(el('br'), '本次导入：',
+          el('bdi', {text: copy, dir: 'ltr', style: {fontWeight: '600', userSelect: 'text'}}),
+          el('br'), '回到知识馆，切到「知识」后可搜索上面的标识。');
+      }
       details.append(btn('开始学习', () => {
         close();
         wk13Read(p, {restart: true});
