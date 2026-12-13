@@ -75,11 +75,11 @@ python3 server/tests/server.py
 
 To verify a downloaded file on Windows, run `Get-FileHash -Algorithm SHA256 .\filename` in PowerShell; on Linux use `sha256sum filename`. Compare with the published checksum. A matching checksum establishes file integrity relative to this list, not safety or provenance.
 
-The [standalone editor HTML](releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html) can be downloaded and opened locally. The [project landing page](docs/index.html) is prepared for GitHub Pages. A hosted service is not assumed to be running.
+The [standalone editor HTML](releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html) can be downloaded and opened locally. The [project landing page](docs/index.html) is prepared for GitHub Pages. An administrator can enable Pages with GitHub Actions as the source and run the Publish project site workflow. A hosted service is not assumed to be running.
 
 ## Verification / 测试
 
-GitHub Actions runs source build checks, server integration tests and artifact verification. See the [Actions tab](https://github.com/hhgggffjh8-create/wyzsk/actions) for actual results. Static checks and test passes do not establish security, complete browser compatibility or Android device performance.
+GitHub Actions runs source build checks, server integration tests, artifact verification and desktop/mobile viewport browser smoke checks. See the [Actions tab](https://github.com/hhgggffjh8-create/wyzsk/actions) for actual results. Static checks and test passes do not establish security, complete browser compatibility or Android device performance.
 
 Run `python3 scripts/verify_artifacts.py` from the repository root to check original release hashes. `python3 scripts/audit_archives.py` provides a limited archive inventory.
 

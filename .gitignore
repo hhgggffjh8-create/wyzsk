@@ -17,3 +17,4 @@ local.properties
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+test-output/
