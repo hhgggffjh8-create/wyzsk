@@ -183,6 +183,26 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       btn('导出到手机', () => exportForLearning(p), 'primary'));
   }
 
+  function showExistingCopies(details, incoming) {
+    // Compare the actual declarations, not a clipped label or the manifest version fallback.
+    const declared = value => typeof value === 'string' ? value.trim() : '';
+    const title = declared(incoming.title);
+    if (!title) return;
+    const same = state.packages.filter(p => declared(p.title) === title);
+    if (!same.length) return;
+    const notice = el('p', {class: 'notice', role: 'note'}, '本机已有 ' + same.length + ' 份同名知识包。');
+    const version = declared(incoming.version);
+    if (version) {
+      const count = same.filter(p => declared(p.version) === version).length;
+      notice.append('其中 ' + count + ' 份与文件声明的版本 ',
+        el('bdi', {text: fileLabel(version)}), ' 相同。');
+    } else {
+      notice.append('此文件未声明版本。');
+    }
+    notice.append('同名同版本不代表内容相同。继续导入会新增独立副本，不会覆盖原作品或合并笔记。');
+    details.append(notice);
+  }
+
   function m34Import() {
     const root = panel();
     const file = el('input', {
@@ -213,6 +233,7 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
         status.textContent = model.legacy ?
           '旧版 ZIP 无 SHA-256 清单，仅导入兼容内容。保留完整工程请用电脑端「导入知识包 ZIP」。' :
           'SHA-256 校验通过。校验不代表来源可信，学习时可能运行交互脚本。';
+        showExistingCopies(details, model.p);
         details.append(review(model, selected.size, '我信任文件来源，已核对脚本风险和导入范围',
           '导入独立副本', () => saveCopy(model)));
       } catch (error) {
