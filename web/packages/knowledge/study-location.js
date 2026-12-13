@@ -140,9 +140,14 @@ const ksStudy = (() => {
 
     const hint = location ? '笔记独立保存，不会随知识包导出。' :
       '记录独立于创作工程，不改变知识包或组件。' + (snapshot ? '保存时附带当前可用参数快照。' : '');
-    root.append(el('p', {class: 'muted', text: hint}),
-      location ? el('strong', {text: '记录位置 ' + location.label}) : null,
-      field('标题', title), field('观察与结果', note),
+    root.append(el('p', {class: 'muted', text: hint}));
+    if (location) {
+      root.append(el('strong', {text: '记录位置 ' + location.label}));
+      // Keep the task beside the draft, outside both the saved note and the repainted list.
+      const guide = ksLearningGuide(u77Active);
+      if (guide) root.append(guide);
+    }
+    root.append(field('标题', title), field('观察与结果', note),
       el('div', {class: 'row'}, btn('保存记录', add, 'primary'), btn('导出全部记录 JSON', m34ExportNotes)),
       status, list);
     const close = modal(location ? '学习笔记' : '现场实验记录', root, []);
