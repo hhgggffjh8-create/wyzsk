@@ -1,5 +1,6 @@
 # Knowledge Studio · 网页知识馆
 
+[![Browser checks](https://github.com/hhgggffjh8-create/wyzsk/actions/workflows/browser-smoke.yml/badge.svg)](https://github.com/hhgggffjh8-create/wyzsk/actions/workflows/browser-smoke.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Source checks](https://github.com/hhgggffjh8-create/wyzsk/actions/workflows/source-ci.yml/badge.svg)](https://github.com/hhgggffjh8-create/wyzsk/actions/workflows/source-ci.yml)
 
@@ -78,6 +79,8 @@ To verify a downloaded file on Windows, run `Get-FileHash -Algorithm SHA256 .\fi
 The [standalone editor HTML](releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html) can be downloaded and opened locally. The [project landing page](docs/index.html) is prepared for GitHub Pages. An administrator can enable Pages with GitHub Actions as the source and run the Publish project site workflow. A hosted service is not assumed to be running.
 
 ## Verification / 测试
+
+See the [reproducible testing and release checklist](docs/verification.md).
 
 GitHub Actions runs source build checks, server integration tests, artifact verification and desktop/mobile viewport browser smoke checks. See the [Actions tab](https://github.com/hhgggffjh8-create/wyzsk/actions) for actual results. Static checks and test passes do not establish security, complete browser compatibility or Android device performance.
 
