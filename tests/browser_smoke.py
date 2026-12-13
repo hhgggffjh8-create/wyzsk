@@ -1,15 +1,43 @@
-"""Browser startup and reload check for the built web candidate."""
+"""Browser startup, package creation and IndexedDB reload regression tests."""
 from pathlib import Path
 import base64
 import functools
 import http.server
 import threading
+import time
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "web" / "dist"
 OUT = ROOT / "test-output"
 SAMPLE = ROOT / "web" / "examples" / "sample.kspkg"
+
+def wait_for_saved_package(page, package_id, title, board_id, timeout=20):
+    """Read committed data without changing app revision or recovery bookkeeping."""
+    deadline = time.monotonic() + timeout
+    while True:
+        # Playwright 1.51 tests wait_for_function predicates for truthiness
+        # before awaiting them. A Promise resolving to False stops that poll.
+        # evaluate instead awaits each individual IndexedDB read.
+        result = page.evaluate("""async id => {
+            const saved = await r26Get('state');
+            const matches = saved?.packages?.filter(p => p.id === id) ?? [];
+            return {
+                count: matches.length,
+                title: matches[0]?.title,
+                boards: matches[0]?.boards.map(b => b.id),
+                status: r26Status
+            };
+        }""", package_id)
+        if result["count"]:
+            assert result["count"] == 1, f"duplicate stored package: {result}"
+            assert result["title"] == title, f"wrong stored title: {result}"
+            assert result["boards"] == [board_id], f"wrong stored boards: {result}"
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"package {package_id} was not committed: {result}")
+        time.sleep(0.05)
+
 
 def exercise_editor(page, name):
     # Use the application's existing route to isolate the authoring workflow;
@@ -51,9 +79,11 @@ def exercise_editor(page, name):
         page.remove_listener("dialog", confirm_discard)
     assert all(kind == "confirm" and any(word in msg for word in ("关闭", "放弃", "丢失", "取消")) for kind, msg in confirmations), confirmations
     assert page.evaluate("state.packages.length") == initial, "cancel changed package count"
+    page.screenshot(path=str(OUT / f"{name}-cancelled.png"))
     create.click()
     expect(dialog).to_be_visible()
     dialog.locator("input:visible").first.fill(title)
+    page.screenshot(path=str(OUT / f"{name}-create-dialog.png"))
     dialog.get_by_role("button", name="创建并进入", exact=True).click()
     expect(dialog).to_have_count(0)
     page.wait_for_function("title => state.packages.some(p => p.title === title)", arg=title)
@@ -61,17 +91,16 @@ def exercise_editor(page, name):
     assert len(created["boards"]) == 1, "new package should contain one initial board"
     assert page.evaluate("state.packages.length") == initial + 1, "unexpected package count"
     page.screenshot(path=str(OUT / f"{name}-editor.png"))
-    # Wait for the authoritative IndexedDB record, not an arbitrary sleep.
-    page.wait_for_function("""async title => {
-        try {
-            const saved = await readDB();
-            return !!saved?.packages?.some(p => p.title === title);
-        } catch (_) { return false; }
-    }""", arg=title, timeout=20000)
+    package_id, board_id = created["id"], created["boards"][0]["id"]
+    wait_for_saved_package(page, package_id, title, board_id)
     page.reload(wait_until="domcontentloaded")
     expect(page.locator("#main")).not_to_be_empty(timeout=20000)
-    page.wait_for_function("title => state.packages.some(p => p.title === title)", arg=title)
-    assert page.evaluate("title => state.packages.filter(p => p.title === title).length", title) == 1
+    page.wait_for_function("id => state.packages.some(p => p.id === id)", arg=package_id)
+    restored = page.evaluate("title => state.packages.filter(p => p.title === title)", title)
+    assert len(restored) == 1 and restored[0]["id"] == package_id, "wrong package after reload"
+    assert [b["id"] for b in restored[0]["boards"]] == [board_id], "board changed on reload"
+    assert page.evaluate("state.packages.length") == initial + 1, "package count changed on reload"
+    page.screenshot(path=str(OUT / f"{name}-reloaded.png"))
     print(f"PASS {name}: create, cancel, IndexedDB persistence and reload")
 
 def main():

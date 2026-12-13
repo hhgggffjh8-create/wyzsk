@@ -18,7 +18,7 @@ python3 -m playwright install chromium
 python3 tests/browser_smoke.py
 ```
 
-The browser suite also checks the sample package codec and uses actual UI buttons to cancel and create a knowledge package, then verifies IndexedDB persistence after reload. These are scoped regression tests, not a complete editor test suite.
+The browser suite also checks the sample package codec and uses actual UI buttons to cancel and create a knowledge package, then polls the committed IndexedDB record using read-only transactions and confirms that the same package ID, title, initial board ID and count survive reload. Avoid async predicates with Playwright 1.51 `wait_for_function`: a Promise is truthy even if it later resolves to false. Do not call the application's restore routine to poll storage: it also changes revision and recovery state. These are scoped regression tests, not a complete editor test suite.
 
 The browser smoke workflow pins Ubuntu 24.04 for compatibility with the tested Playwright version. Screenshots are produced from real browser sessions and attached to workflow runs when available. These are desktop and mobile viewport checks, not Android hardware tests.
 
