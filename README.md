@@ -9,6 +9,8 @@
 
 Knowledge Studio explores reusable, interactive knowledge packages for technical education and self-directed learning. A knowledge package combines content, media, visual boards and interactive elements rather than limiting learning to static text.
 
+[发展方向与近期计划 / Roadmap](docs/roadmap.md)
+
 ## Explore / 项目功能
 
 - Visual knowledge-package editor: boards, media containers, editing timeline and interactive hotspots.
