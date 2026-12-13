@@ -1,0 +1,4 @@
+function ks124DraftStatus(){return {quickActive:ks110Draft(),quickArchived:ks115Drafts.size,workspace:rc36JsonDrafts.size,media:kaDrafts.size,workspaceConflicts:[...rc36JsonDrafts].filter(([id,x])=>{const d=rc15Session?.documents.find(y=>y.id===id);return !d||x.base!==JSON.stringify(d.design,null,2)}).length,scope:'当前会话，未包含所有独立专业编辑器'}}
+function ks124WorkspaceExport(d,root){ks104WorkspaceAssert(ks104WorkspaceBase(d),root.isConnected);if(rc36JsonDrafts.size)throw Error('请先应用或放弃配置草稿');return true}
+function ks124Open(){modal('统一草稿状态检查',el('div',{class:'stack'},el('p',{text:'只统计已登记草稿，不自动应用、删除或恢复。'}),el('pre',{text:JSON.stringify(ks124DraftStatus(),null,2)}),btn('常用属性草稿检查',ks115Open),btn('打开统一工作台',rc15Open)))}
+rc21Register('appRC131','统一草稿状态检查','维护',ks124Open);rc44RouteTitles.appRC131='统一草稿状态检查';u94Titles.add('统一草稿状态检查');

@@ -1,0 +1,4 @@
+// RC94: normal editor undo/redo now share the existing unified journal. Dedicated legacy lanes remain explicit tools.
+function ks94HistoryUI(captured=null){const u=$('#undo'),r=$('#redo');let ok=false;try{u97Guard();ok=!ks92CheckpointGate.snapshot()&&u97Same(captured instanceof Map?captured:u97Snapshot(),u97History.baseline)}catch{}if(u)u.disabled=!ok||!u97History.past.at(-1)?.allowed;if(r)r.disabled=!ok||!u97History.next.at(-1)?.allowed}
+function ks94Replay(back){try{ks92CheckpointGate.assertIdle();if(u95Live?.root?.isConnected&&Object.keys(u95Live.draft()).length)throw Error('请先应用或放弃常用属性草稿');const e=u97Replay(back);ks94HistoryUI();toast(back?'已全局撤销':'已全局重做');return e}catch(e){ks94HistoryUI();toast('历史操作未执行：'+e.message);return null}}
+undo=()=>ks94Replay(true);redo=()=>ks94Replay(false);updateHistory=ks94HistoryUI;

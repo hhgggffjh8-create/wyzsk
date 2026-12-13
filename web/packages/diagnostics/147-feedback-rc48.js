@@ -1,0 +1,6 @@
+// RC48: observe mounted frame identity and detached scope counts, not internal iframe timers.
+const rc48Frames=new Map(),rc48Events=[];function rc48Push(x){rc48Events.push({at:Date.now(),...x});if(rc48Events.length>200)rc48Events.shift()}
+function rc48Scan(){let current=new Map([...document.querySelectorAll('iframe')].map(n=>[rc43Identity(n),{visible:rc43Visible(n),context:rc44Context(n),title:(n.title||'未命名').slice(0,80)}]));for(let [id,v] of current){let old=rc48Frames.get(id);if(!old)rc48Push({id,phase:'挂载',...v});else if(v.visible!==old.visible)rc48Push({id,phase:v.visible?'重新显示':'隐藏·仍挂载',...v})}for(let [id,v] of rc48Frames)if(!current.has(id))rc48Push({id,phase:'已卸载',...v});rc48Frames.clear();for(let [id,v] of current)rc48Frames.set(id,v);return {mounted:current.size,hidden:[...current.values()].filter(v=>!v.visible).length,scopes:rc40Scopes.size,detachedScopes:[...rc40Scopes].filter(s=>!s.live()).length,frames:[...current].map(([id,v])=>({id,...v}))}}
+let rc48Queued=false;const rc48Observer=new MutationObserver(()=>{if(rc48Queued)return;rc48Queued=true;queueMicrotask(()=>{rc48Queued=false;rc48Scan()})});rc48Observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','inert']});
+
+// Historical version-only launcher wrapper consolidated in 157-final-reliability.js.

@@ -1,19 +1,13 @@
 # Contributing / 参与贡献
 
-Knowledge Studio is an early-stage project. Feedback about knowledge authoring, interactive learning, accessibility and mobile workflows is welcome.
+Knowledge Studio welcomes contributions to interactive learning, editor usability and accessibility.
 
-## Report a bug
+1. Open an issue for a reproducible bug or a feature proposal. Include the affected platform, version, steps, expected and actual results. Remove private information.
+2. Fork the repository and create a focused branch.
+3. Edit the appropriate source directory: `web/`, `android/`, or `server/`.
+4. Run relevant build and test commands from the root README. Describe the exact results; do not claim unrun tests passed.
+5. Open a pull request with the motivation, scope and test evidence. Include screenshots for UI changes using non-sensitive example data.
 
-Use the repository's Issues tab. Include the artifact filename or commit, OS and browser/app version, steps to reproduce, expected and actual behavior, and a minimal screenshot or sample if helpful. Remove personal data, secrets and private learning materials.
+By contributing project-owned changes, you agree to license those changes under the project's MIT license. Submit only material you have the right to contribute and preserve all third-party notices.
 
-## Propose a feature
-
-Explain the learning or authoring problem, the proposed interaction and how to test it. For substantial changes, discuss scope with the maintainer first.
-
-## Source and code contributions
-
-The repository currently distributes source archives. A reviewable source tree, reproducible build instructions and license review are planned. Until a project license and contribution terms are established, do not assume permission to redistribute or submit third-party code. Discuss proposed patches with the maintainer first. Once a contribution workflow is established, prefer small, testable changes and document how they were verified.
-
-## 中文说明
-
-欢迎通过 Issues 提交问题与功能建议。请注明版本、设备、复现步骤与预期结果，不要上传密码、个人资料或未经授权的素材。源码与许可证整理完成后，将进一步明确代码贡献流程。
+欢迎提交真实问题、改进建议和代码。请提供复现过程、测试结果及必要截图，不要提交密码、私有资料或未经授权的素材。

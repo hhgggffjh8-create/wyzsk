@@ -1,0 +1,1 @@
+function ks127RecoveryEligible(){const d=ks124DraftStatus(),jobs=ksTasks.stats();return !preview&&!d.quickActive&&!d.quickArchived&&!d.workspace&&!d.media&&!ux11Inline&&!jobs.running&&!jobs.queued&&!ks116Status().length&&!ks92CheckpointGate.snapshot()&&!document.activeElement?.matches('input,textarea,select,[contenteditable=true]')&&!!document.querySelector('#overlay .modal')}

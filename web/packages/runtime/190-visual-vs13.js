@@ -1,0 +1,4 @@
+// VS13: scale-aware editor UI only. Existing drag/snap engine remains authoritative.
+function ksv13Paint(){const s=$('#center #stage');if(!s||screen!=='editor'||preview)return;const z=Math.max(.015,baseScale);for(const [k,v] of Object.entries({line:1.5,handle:13,guide:1.5,font:11,pad:5}))s.style.setProperty('--ksv13-'+k,(v/z)+'px');const bar=$('#center .status')||$('#center .workbar');if(!bar)return;let label=bar.querySelector('.ksv13-view');if(!label){label=el('span',{class:'ksv13-view',title:'当前视图缩放 · 不改变作品尺寸'},el('strong'),el('span',{text:'视图'}));bar.append(label)}label.firstChild.textContent=Math.round(z*100)+'%';}
+const ksv13Fit=uxFit;uxFit=function(){const r=ksv13Fit();ksv13Paint();return r};
+const ksv13Center=renderCenter;renderCenter=function(){const r=ksv13Center();ksv13Paint();return r};

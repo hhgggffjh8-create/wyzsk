@@ -1,0 +1,9 @@
+// RC100: bounded workbench history uses the existing journal; no privileged project replay.
+function ks100WorkspaceJournal(initial){const journal=u97Journal(),key=u97Key('workspace-draft','design'),capture=d=>new Map([[key,JSON.stringify(rc15Compile(d))]]);journal.reset(capture(initial),'工作台草稿基线');return Object.freeze({record(d,label){journal.observe(capture(d),label,'工作台')},replay(d,back){const plan=journal.prepare(capture(d),back),next=rc15Compile(JSON.parse(plan.target.get(key)));journal.accept(plan,capture(next));return next},can(d,back){try{journal.prepare(capture(d),back);return true}catch{return false}},report:()=>({undo:journal.past.length,redo:journal.next.length,bytes:journal.bytes()})})}
+
+
+// RC130: one bounded journal per current workbench session; external replacements invalidate it.
+let ks130JournalCache=null;
+function ks130WorkspaceHistory(d){const base=ks104WorkspaceBase(d);if(!ks130JournalCache||ks130JournalCache.ref!==rc15Session||ks130JournalCache.base!==base)ks130JournalCache={ref:rc15Session,base,history:ks100WorkspaceJournal(d)};return ks130JournalCache.history}
+function ks130TrackWorkspace(history){ks130JournalCache={ref:rc15Session,base:ks104WorkspaceBase(rc15Session),history}}
+function ks130ApplySpecialist(expected,live,id,kind,pull,history){ks104WorkspaceAssert(expected,live);if(rc36JsonDrafts.size)throw Error('请先处理配置草稿');const n=structuredClone(rc15Session),cur=n.documents.find(x=>x.id===id);if(!cur||cur.kind!==kind||typeof pull!=='function')throw Error('专用文档已失效');const raw=pull();if(raw==null)throw Error('专用编辑器没有可应用设计');cur.design=rc15Registry[kind].validate(structuredClone(raw));const next=rc15Compile(n);if(ks104WorkspaceBase(next)!==expected){history.record(next,'应用专用编辑器草稿');rc15Session=structuredClone(next)}ks130TrackWorkspace(history);return next}

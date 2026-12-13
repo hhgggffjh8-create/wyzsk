@@ -1,4 +1,4 @@
-# Local source review and secrets
+# Local development and secrets
 .source-review/
 .env
 .env.*
@@ -9,3 +9,11 @@
 *.pfx
 *.pem
 __pycache__/
+node_modules/
+dist/
+.gradle/
+build/
+local.properties
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

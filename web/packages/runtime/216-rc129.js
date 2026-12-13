@@ -1,0 +1,13 @@
+// RC129: metadata edits via existing project transaction and history.
+function ks129Write(label, mutate){
+ if(preview)throw Error('预览模式不可修改工程');
+ ks92CheckpointGate.assertIdle();if(ks110Draft()||ux11Inline||ux11Drag||ux12Gesture)throw Error('请先结束当前编辑或处理属性草稿');
+ const tx=ksProjectTx.begin();try{const result=mutate(tx.draft);if(result===undefined){tx.abort();return null}u97Named(label,'结构编辑',()=>tx.commit());return result}catch(e){tx.abort();throw e}
+}
+function ks129Name(value){const n=String(value??'').trim();if(!n||n.length>120||/[\x00-\x1f]/.test(n))throw Error('名称不能为空、含控制字符或超过120字符');return n}
+function ks129Owner(owner){if(owner!==ks116Owner())throw Error('操作窗口的目标已切换')}
+function ks129RenameTarget(s,t){const p=s.packages.find(x=>x.id===t.packageId);if(t.kind==='package')return p;const b=p?.boards.find(x=>x.id===t.boardId);if(t.kind==='board')return b;if(t.kind==='container')return b?.containers.find(x=>x.id===t.id);if(t.kind==='group')return b?.studioGroups?.find(x=>x.id===t.id);return undefined}
+function ks129Rename(t,value){ks129Owner(t.owner);const name=ks129Name(value),key=t.kind==='package'?'title':'name';return ks129Write('重命名'+({package:'知识包',board:'画板',container:'容器',group:'编组'}[t.kind]||'对象'),s=>{const obj=ks129RenameTarget(s,t);if(!obj||obj.id!==t.id||obj[key]!==t.base)throw Error('目标已失效或名称已更新');if(obj.fixed)throw Error('请先解锁对象');if(obj[key]===name)return;obj[key]=name;return obj.id})}
+function ks129EditorRenameTarget(obj){const p=pack(),b=board();if(!p||!b||!obj)throw Error('编辑目标已失效');let kind,boardId=b.id;if(p.boards.includes(obj)){kind='board';boardId=obj.id}else if(b.containers.includes(obj))kind='container';else if(g18Groups(b).includes(obj))kind='group';else throw Error('编辑目标已失效');return {kind,packageId:p.id,boardId,id:obj.id,base:obj.name,owner:ks116Owner()}}
+function ks129ResourceBase(r){return JSON.stringify([r.name,r.folder??'',r.tags66??[]])}
+function ks129ResourceEdit(id,patch,expected,owner){if(owner!==undefined)ks129Owner(owner);return ks129Write('资源元数据编辑',s=>{const r=s.resources.find(x=>x.id===id);if(!r||expected!==undefined&&ks129ResourceBase(r)!==expected)throw Error('资源已失效或元数据已更新');const name=u66Name(patch.name??r.name),dest=patch.folder??r.folder??'';if(dest&&!s.folders.includes(dest))throw Error('文件夹不存在');const tags=patch.tags===undefined?undefined:[...new Set(patch.tags.map(t=>String(t).trim()).filter(Boolean))];if(tags&&(tags.length>15||tags.some(t=>t.length>32)))throw Error('最多15个标签，每个32字符');if(name===r.name&&dest===(r.folder??'')&&(tags===undefined||JSON.stringify(tags)===JSON.stringify(r.tags66??[])))return;Object.assign(r,{name,folder:dest});if(tags!==undefined)r.tags66=tags;return id})}
