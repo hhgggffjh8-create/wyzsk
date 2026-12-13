@@ -1,6 +1,7 @@
 """Exercise the real file exchange between two isolated browser profiles."""
 import io
 import zipfile
+from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect
 
@@ -124,6 +125,7 @@ def exercise_transfer(browser, url, out):
     button(dialog, "开始学习").click()
     frame = phone.frame_locator("iframe.u77frame")
     expect(frame.locator("body")).to_contain_text(subtitle)
+    expect(button(frame, "放大组件")).to_have_count(0)
     assert phone.evaluate("id => screen === 'reader' && wk13Active.id === id", copy["id"])
     shot(phone, "10-learner")
     phone.reload()
@@ -182,5 +184,95 @@ def exercise_transfer(browser, url, out):
     expect(button(phone, "打开 " + title)).to_be_visible()
     shot(phone, "16-retry")
     phone.close()
+    exercise_offline_components(browser.browser_type, url, out, interactive)
     assert not errors, errors
     print("PASS desktop → mobile: create, edit, export, verify, import independent copy, read and reopen")
+
+
+def exercise_offline_components(chromium, url, out, data):
+    """Reopen the downloaded interactive example without the server or a warm page."""
+    errors = []
+
+    def start(directory, offline=False):
+        ctx = chromium.launch_persistent_context(
+            directory, viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True
+        )
+        ctx.set_offline(offline)
+        page = ctx.pages[0]
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        response = page.goto(url)
+        if offline:
+            assert response.from_service_worker and not page.evaluate("navigator.onLine")
+        page.wait_for_function('u91Startup.includes("初始化完成")')
+        return ctx, page
+
+    def tap(scope, name):
+        scope.get_by_role("button", name=name, exact=True).tap()
+
+    def shot(page, name):
+        page.screenshot(path=out / f"components-{name}.png", animations="disabled")
+
+    with TemporaryDirectory() as profile:
+        context, page = start(profile)
+        try:
+            page.evaluate("async () => { await navigator.serviceWorker.ready; }")
+            tap(page, "导入知识包")
+            dialog = page.get_by_role("dialog")
+            dialog.get_by_label("选择知识包文件").set_input_files({
+                "name": "lab.kspkg", "mimeType": "application/zip", "buffer": data
+            })
+            dialog.get_by_role("checkbox").check()
+            tap(dialog, "导入独立副本")
+            tap(dialog, "开始学习")
+            page.wait_for_function("wk13Active?.boardId && u77Active")
+            original = page.evaluate("u77Active")
+        finally:
+            context.close()
+
+        context, page = start(profile, offline=True)
+        try:
+            tap(page, "继续")
+            frame = page.frame_locator("iframe.u77frame")
+            components = frame.locator("iframe.componentRuntimeFrame")
+            expect(components).to_have_count(2)
+            for i in range(2):
+                expect(components.nth(i)).to_have_attribute("sandbox", "allow-scripts")
+            plus = components.first.content_frame.locator("#add")
+            result = components.last.content_frame.locator("#result")
+            expect(result).to_have_text("0.00 m/s²")
+            before = plus.bounding_box()
+            plus.tap()
+            expect(result).to_have_text("0.50 m/s²")
+            shot(page, "01-before")
+            tap(frame, "放大组件")
+            expect(result).to_have_text("0.50 m/s²")
+            large = plus.bounding_box()
+            # System fonts change the example's unscaled button height. Check
+            # both axes against this browser's baseline and keep the target on screen.
+            assert all(large[axis] >= 2.6 * before[axis] for axis in ("height", "width")), large
+            expect(plus).to_be_in_viewport(ratio=0.999)
+            expect(result).to_be_in_viewport(ratio=0.999)
+            assert result.bounding_box()["y"] > large["y"] + large["height"]
+            plus.tap()
+            expect(result).to_have_text("1.00 m/s²")
+            shot(page, "02-expanded")
+            page.set_viewport_size({"width": 800, "height": 360})
+            tap(page, "沉浸")
+            expect(result).to_be_in_viewport()
+            assert result.bounding_box()["x"] > plus.bounding_box()["x"] + plus.bounding_box()["width"]
+            plus.tap()
+            expect(result).to_have_text("1.50 m/s²")
+            shot(page, "03-landscape")
+            page.set_viewport_size({"width": 360, "height": 800})
+            tap(page, "退出沉浸")
+            tap(frame, "还原画板")
+            expect(result).to_have_text("1.50 m/s²")
+            expect(frame.get_by_text("点击左侧计数器", exact=False)).to_be_visible()
+            assert abs(plus.bounding_box()["height"] - before["height"]) < 1
+            assert page.evaluate("u77Active") == original
+            shot(page, "04-restored")
+        finally:
+            context.close()
+    assert not errors, errors
+    print(f"PASS offline interactive restart: tap target {before['height']:.1f} → {large['height']:.1f}px, "
+          "live linked state preserved through rotation and restore")

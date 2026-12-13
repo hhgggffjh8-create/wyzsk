@@ -179,5 +179,6 @@
   "packages/runtime/218-visual-vs30.js",
   "packages/knowledge/package-transfer.js",
   "packages/knowledge/study-location.js",
+  "packages/knowledge/component-view.js",
   "packages/ui/99-startup.html"
 ]

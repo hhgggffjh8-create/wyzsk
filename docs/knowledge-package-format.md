@@ -24,6 +24,12 @@ External references and omitted package-level features are recorded rather than 
 
 The browser smoke suite transfers the actual downloaded bytes between separate desktop and mobile Chromium profiles. It covers a new two-board package, persistence and reopen, two interacting HTML components, cancellation, manifest removal, altered content with valid ZIP CRCs, and a failed storage write followed by a retry. This does not exercise a physical handset or native Android file handling.
 
+## Interactive view / 手机实验
+
+在含有可用 HTML 组件的画板上点 **放大组件**，可单独操作本页的互动区域。竖屏按顺序排列，宽屏可并排显示，内容较多时可滚动。点 **还原画板** 看回原来的说明和布局。切换视图不会重建组件或修改作品。翻页、关掉作品和重新加载不保证保留临时实验值。
+
+Where service workers and browser storage are available, load the web app online first and let the offline cache finish installing. The browser regression restarts Chromium offline, reopens a local two-component package and verifies live counter-to-calculator updates, the touch area of that example and unchanged sandbox attributes. This is not a guarantee that external resources, arbitrary third-party components or native file imports work offline.
+
 ## Example
 
 Download [sample.kspkg](../web/examples/sample.kspkg) and import it using the application's portable package interface with test data. The browser regression test decodes the sample, re-encodes it, checks the restored package identity, title and counts, and rejects an invalid file. It does not cover every possible package, nor verify every user interface action.
