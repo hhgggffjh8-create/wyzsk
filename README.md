@@ -33,6 +33,12 @@ Download the [standalone HTML editor candidate](releases/Knowledge-Package-Edito
 
 To verify a downloaded file on Windows, run `Get-FileHash -Algorithm SHA256 .\filename` in PowerShell; on Linux use `sha256sum filename`. Compare with the published checksum. A matching checksum establishes file integrity relative to this list, not safety or provenance.
 
+## Project site and checks / 项目页面与检查
+
+- [Project landing page source](docs/index.html) — static introduction, not a live editor.
+- [Source migration and release checklist](docs/source-migration.md) — review and migration plan.
+- Run `python scripts/verify_artifacts.py` to check published checksums, archive integrity and basic HTML structure; run `python scripts/audit_archives.py` to inventory source archives without executing or extracting them. These checks do not replace functional tests or a security audit.
+
 ## Development / 开发
 
 Source is currently distributed as ZIP archives. Extract the relevant archive locally, review its included configuration and dependencies, and follow any included build instructions. Exact build commands will be documented after verification. Do not deploy a server package to a public network before reviewing authentication, configuration and secrets.
