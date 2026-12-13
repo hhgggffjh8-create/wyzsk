@@ -20,6 +20,8 @@ This is an early-stage project based on RC136 / VS36. It is not a production-cer
 
 ## Source / 源码结构
 
+See the [architecture guide](docs/architecture.md) for module responsibilities and how the web, Android and server components fit together.
+
 | Directory | Contents |
 | --- | --- |
 | [web/](web/) | Vite, TypeScript and JavaScript; editor, runtime, storage, resources and diagnostics |

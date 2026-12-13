@@ -18,6 +18,8 @@ python3 -m playwright install chromium
 python3 tests/browser_smoke.py
 ```
 
+The browser suite also checks the sample package codec and uses actual UI buttons to cancel and create a knowledge package, then verifies IndexedDB persistence after reload. These are scoped regression tests, not a complete editor test suite.
+
 The browser smoke workflow pins Ubuntu 24.04 for compatibility with the tested Playwright version. Screenshots are produced from real browser sessions and attached to workflow runs when available. These are desktop and mobile viewport checks, not Android hardware tests.
 
 Android debug build (JDK 17, Android SDK 35):
