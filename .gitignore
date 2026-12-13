@@ -1,0 +1,11 @@
+# Local source review and secrets
+.source-review/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+__pycache__/
