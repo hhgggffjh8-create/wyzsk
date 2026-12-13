@@ -1,0 +1,2 @@
+// VS09: read-only project metrics, placed by the existing home renderer.
+function ksv9Metrics(header){const root=el('section',{class:'ksv-project-metrics','aria-label':'工程概览'});for(const [label,n,icon] of [['知识工程',state.packages.length,'project'],['可复用组件',k31List().length,'component'],['资源素材',state.resources.length,'folder']])root.append(el('div',{},el('span',{class:'ksv-metric-icon','aria-hidden':'true'},v40Icon(icon)),el('div',{},el('strong',{text:String(n)}),el('small',{text:label}))));header.after(root)}

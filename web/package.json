@@ -1,0 +1,1 @@
+{"name":"knowledge-studio","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite --config apps/web/vite.config.ts","build":"vite build --config apps/web/vite.config.ts","preview":"vite preview --config apps/web/vite.config.ts"},"devDependencies":{"vite":"6.4.1","typescript":"5.9.3"}}

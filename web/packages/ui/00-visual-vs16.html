@@ -1,0 +1,20 @@
+<style id="ksv16">
+body:has(.ksv16-experiment:not([hidden])) #main{min-height:0!important;overflow:hidden}
+.ksv16-experiment{height:100%;min-height:0;flex:1;background:var(--ksv-env)}
+body:has(.ksv16-experiment:not([hidden])){height:100dvh;display:flex;flex-direction:column;overflow:hidden}body:has(.ksv16-experiment:not([hidden])) #header{flex:none;min-width:0;gap:5px}body:has(.ksv16-experiment:not([hidden])) #main{flex:1}
+.ksv16-experiment .m34frame{min-height:0;flex:1;display:block;width:100%}
+.ksv16-experiment .m34drawer{flex:none;max-height:35dvh;background:var(--ksv-raised);color:var(--ksv-text);border:1px solid var(--ksv-line);border-radius:16px 16px 0 0;padding:6px 14px;overflow:auto}
+.ksv16-experiment .m34drawer summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;position:sticky;top:0;background:var(--ksv-raised);z-index:1}
+.ksv16-experiment .m34drawer summary:before{content:'▤';color:var(--u94link)}
+.ksv16-experiment .m34foot{flex:none;background:var(--ksv-raised);color:var(--ksv-muted);border-color:var(--ksv-line);gap:6px}
+.ksv16-experiment .m34foot button,.ksv16-experiment .m34fields button{min-height:44px}.ksv16-experiment .m34fields input{min-height:44px;font-size:16px;min-width:0}
+body:has(.ksv16-experiment:not([hidden])) #header button{min-height:44px;white-space:nowrap}body:has(.ksv16-experiment:not([hidden])) #crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(orientation:landscape) and (max-height:550px){.ksv16-experiment .m34drawer{max-height:32dvh}.ksv16-experiment .m34foot{padding-block:3px}.ksv16-experiment .m34foot span{flex-basis:auto}}
+.m34focus .ksv16-experiment .m34drawer,.m34focus .ksv16-experiment .m34foot{display:none!important}
+body.rt35running #rt35host{flex:1;min-height:0;overflow:hidden}
+body.rt35running #header .rt35title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.rt35running #header button{display:inline-flex!important;align-items:center;min-height:44px;padding:4px 6px;white-space:nowrap}
+body.rt35running #header{flex-wrap:nowrap}
+body.rt35running .ksv16-experiment .m34foot{flex-wrap:wrap}
+body.rt35running .ksv16-experiment .m34foot span{flex-basis:100%}
+</style>

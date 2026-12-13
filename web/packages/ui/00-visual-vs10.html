@@ -1,0 +1,27 @@
+<style id="ksv10">
+/* Desktop workspace: separate work surface from command chrome, without changing stage geometry. */
+@media(min-width:1000px){
+body:has(.editor) #header{border-bottom:1px solid var(--ksv-line)!important;background:var(--ksv-raised)!important}
+body:has(.editor) #header>button:not(.primary):not([aria-pressed=true]){border-color:transparent!important;background:transparent!important}
+body:has(.editor) #header>button:not(.primary):hover{background:var(--ksv-hover)!important}
+#center.u42center .viewport{background-color:var(--ksv-env)!important;background-image:radial-gradient(var(--ksv-line) .8px,transparent .8px)!important;background-size:16px 16px!important}
+#center.u42center .workbar{background:var(--ksv-raised)!important;border-bottom:1px solid var(--ksv-line);padding-inline:12px;gap:8px}
+#center.u42center .workbar button:not(.primary):not(.active){border-color:transparent!important}
+#center.u42center .tools.v41dock{background:var(--ksv-raised)!important;border:1px solid var(--ksv-line);border-radius:14px;box-shadow:var(--ksv-shadow-2);padding:6px 10px;gap:5px}
+#center.u42center .tools.v41dock button:not(.primary):not(.active):not([aria-pressed=true]){border-color:transparent!important;background:transparent!important}
+#center.u42center .tools.v41dock button:hover{background:var(--ksv-hover)!important}
+#center.u42center .tools.v41dock button[aria-pressed=true],#center.u42center .tools.v41dock button.active{background:var(--ksv-selected)!important;color:var(--u94link)!important;border-color:transparent!important}
+#center.u42center .u42selection{color:var(--ksv-muted);font-size:12px;letter-spacing:.01em}
+#resourcePane,#props,#timeline{background:var(--ksv-surface)!important;border-color:var(--ksv-line)!important}
+:is(#resourcePane,#props,#timeline) .panehead{background:var(--ksv-raised);border-color:var(--ksv-line);padding-inline:12px}
+}
+</style>
+<style>
+@media(min-width:1000px){
+#ws23bar,#ws23bar .ws23row{background:var(--ksv-sub)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important}
+#ws23bar :is(button,summary),#center .workbar summary{background:var(--ksv-raised)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important}
+#ws23bar :is(.ws23tool.active,.ws23tab.active){background:var(--ksv-selected)!important;color:var(--u94link)!important}
+#ws23bar :is(.ws23workspaces,.ws23workspaces>div),#center .workbar :is(.u42legacy>div,.st25menu>div){background:var(--ksv-raised)!important;color:var(--ksv-text)!important;border-color:var(--ksv-line)!important}
+#center .status{background:var(--ksv-sub)!important;color:var(--ksv-muted)!important}
+}
+</style>

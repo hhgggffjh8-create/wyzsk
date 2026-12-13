@@ -1,0 +1,11 @@
+<style id="ksv8">
+/* VS08: role-aware navigation indicator, no new independent routing state. */
+#header .ksv-mode-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--ksv-sub);border:1px solid var(--ksv-line);border-radius:var(--ksv-radius-3);flex:none}
+#header .ksv-mode-switch button{border:0;background:transparent;color:var(--ksv-muted);font-size:12px;min-height:30px;padding:5px 10px;white-space:nowrap;box-shadow:none}
+#header .ksv-mode-switch button[aria-pressed=true]{background:var(--ksv-raised);color:var(--ksv-text);box-shadow:var(--ksv-shadow-1)}
+@media(max-width:600px){#header .ksv-mode-switch button{padding:5px 7px;min-height:34px}#header .ksv-mode-switch{gap:0}}
+
+/* Override legacy header button colors only for this segmented control. */
+#header .ksv-mode-switch button[aria-pressed=false]{background:transparent!important;color:var(--ksv-muted)!important;border-color:transparent!important;box-shadow:none!important}
+#header .ksv-mode-switch button[aria-pressed=true]{background:var(--ksv-raised)!important;color:var(--u94link)!important;border-color:transparent!important;box-shadow:var(--ksv-shadow-1)!important;font-weight:700}
+</style>

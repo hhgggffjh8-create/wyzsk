@@ -1,0 +1,8 @@
+// RC45: modal/selection lifetime contracts, details toggles, explicit old node identity.
+const rc45Snapshot=rc43Snapshot;rc43Snapshot=function(){let a=rc45Snapshot(),o=document.querySelector('#overlay'),m=o?.querySelector('.modal');a.modalNodes=[...o.querySelectorAll('.modal')].map(rc43Identity);a.focusInside=!!m?.contains(document.activeElement);a.activeDetails=[...document.querySelectorAll('details[open]')].filter(rc43Visible).map(rc43Identity);a.noteEditorIds=[...document.querySelectorAll('.kaSide textarea[aria-label="隐藏注释内容"]')].map(rc43Identity);return a};
+const rc45Contract=rc43Contract,rc45Check=rc43Check,rc45Expected=rc43Expected;
+rc43Contract=function(n,b){let c=rc45Contract(n,b);if(c.kind!=='observe')return c;if(n.closest('#overlay .modal')&&(n.matches('.u42dialogclose')||n.textContent.trim()==='取消'&&n.parentElement===n.closest('.modal').querySelector(':scope > .row.spread')))return {name:rc44Label(n),kind:'close-or-confirm'};return c};
+rc43Check=function(c,b,a){if(c.kind==='close-or-confirm'){let failures=[];if(a.dialogs>1||a.covers>1)failures.push('多个弹窗或遮罩残留');if(!a.dialog&&a.covers)failures.push('关闭后仍有遮罩');if(a.dialogId!==b.dialogId&&a.modalNodes.includes(b.dialogId))failures.push('旧弹窗仍挂载');return {status:failures.length?'异常':a.dialogId===b.dialogId?'待确认':'通过',failures}}let r=rc45Check(c,b,a);if(b.dialogId&&a.dialogId!==b.dialogId&&a.modalNodes?.includes(b.dialogId)){r.failures.push('旧弹窗节点仍挂载');r.status='异常'}if(c.kind==='asset'&&a.noteEditorIds?.length){r.failures.push('旧注释编辑节点仍挂载');r.status='异常'}return r};
+rc43Expected=function(c){return c.kind==='close-or-confirm'?'关闭并卸载旧弹窗；若存在未保存修改可等待确认':rc45Expected(c)};
+
+// Historical version-only launcher wrapper consolidated in 157-final-reliability.js.

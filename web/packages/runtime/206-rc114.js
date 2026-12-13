@@ -1,0 +1,4 @@
+// RC114: read-only consolidated status; no automatic fixes and no claim of production readiness.
+function ks114Status(){const links=ks112Audit();return {version:'RC114',formalMerge:false,projectIssues:ksProjectTx.inspect(),referenceIssues:links.filter(x=>x.blocking),referenceUnknown:links.filter(x=>x.from.status==='unknown'||x.to.status==='unknown').length,registeredLegacyTools:ks113Coverage(),lifecycle:ks96LifecycleStatus(),scheduler:ksTasks.stats(),scope:'明确引用及登记范围；不代表真机、性能、全部业务和视觉回归验收。'}}
+function ks114Open(){const root=el('div',{class:'stack'});root.append(el('p',{text:'独立候选 · 只读集成状态。正式构建、平台迁移及压力测试尚未执行。'}),el('pre',{style:'max-height:60vh;overflow:auto;white-space:pre-wrap',text:JSON.stringify(ks114Status(),null,2)}));modal('系统可靠性集成状态',root)}
+rc21Register('appRC125','系统可靠性集成状态','维护',ks114Open);rc44RouteTitles.appRC125='系统可靠性集成状态';u94Titles.add('系统可靠性集成状态');

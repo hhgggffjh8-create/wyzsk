@@ -1,0 +1,13 @@
+<style id="ksv28">
+/* Motion is interruptible; no delayed closing, no stage or reader animation. */
+:root{--ksv-ease-out:cubic-bezier(.2,.75,.25,1);--ksv-ease-spring:cubic-bezier(.16,1,.3,1)}
+:is(#header,#center .tools.v41dock,#center .workbar,#ws23bar,.s30nav,.v41projectactions,.ksv14-home .ksv14-paths,.ksv14-home .v41bottom) button:not(:disabled){transition:background-color var(--ksv-hover-ms) var(--ksv-ease-out),color var(--ksv-hover-ms) var(--ksv-ease-out),border-color var(--ksv-hover-ms) var(--ksv-ease-out),box-shadow var(--ksv-hover-ms) var(--ksv-ease-out),transform var(--ksv-press) var(--ksv-ease-out)}
+:is(#header,#center .tools.v41dock,#center .workbar,.v41projectactions,.ksv14-home .ksv14-paths) button:not(:disabled):active{transform:scale(.975)}
+@media(hover:hover) and (pointer:fine){.s30home .v41grid .s30project{transition:box-shadow var(--ksv-panel-ms) var(--ksv-ease-out),border-color var(--ksv-hover-ms) var(--ksv-ease-out)}.s30home .v41grid .s30project:hover{box-shadow:var(--ksv-shadow-3)}}
+@keyframes ksv28MenuReveal{from{opacity:.55;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.u42popover{animation:ksv28MenuReveal var(--ksv-hover-ms) var(--ksv-ease-out) backwards}
+:root[data-u94-motion=off] .u42popover{animation:none!important}
+:root[data-u94-motion=off] :is(#header,#center .tools.v41dock,#center .workbar,.v41projectactions,.ksv14-home .ksv14-paths) button:active{transform:none!important}
+@media(prefers-reduced-motion:reduce){.u42popover{animation:none!important}:is(#header,#center .tools.v41dock,#center .workbar,.v41projectactions,.ksv14-home .ksv14-paths) button:active{transform:none!important}}
+
+</style>

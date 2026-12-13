@@ -1,0 +1,4 @@
+// RC28: triangle barycentric anchors persist under orbit camera rotation.
+function kaFaceValid(p,a){return p.type==='face'&&Number.isInteger(p.face)&&p.face>=0&&p.face<a.mesh.faces.length&&Array.isArray(p.weights)&&p.weights.length===3&&p.weights.every(x=>kaNum(x,0,1))&&Math.abs(p.weights.reduce((s,x)=>s+x,0)-1)<1e-6}
+function kaFacePoint(a,p){kaAssert(kaFaceValid(p,a),'面锚点无效');return [0,1,2].map(i=>a.mesh.faces[p.face].reduce((s,j,k)=>s+a.mesh.vertices[j][i]*p.weights[k],0))}
+kaHooks.push(ctx=>{if(ctx.a?.kind!=='mesh')return;ctx.side.prepend(el('p',{text:ctx.pick?.type==='face'?'已选三角面 '+ctx.pick.face:'拖动旋转，短点击选取模型表面。'}),btn('在选中三角面添加注释',()=>{if(ctx.pick?.type!=='face'){ctx.msg.textContent='请先点击模型表面';return}kaAddAnnotation(ctx,ctx.pick)},'primary'),btn('高亮选中面',()=>ctx.draw()));let note=ctx.d.annotations.find(x=>x.id===ctx.selected&&x.asset===ctx.a.id);if(note)ctx.side.append(btn('定位注释所在面',()=>{ctx.pick=note.anchor;ctx.draw()}))});

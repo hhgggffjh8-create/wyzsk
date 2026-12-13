@@ -1,0 +1,12 @@
+<style id="ksv5">
+/* VS05: host overlay stacking, not author content. */
+:root{--ksv-layer-dialog:60;--ksv-layer-toast:100;--ksv-layer-command:110;--ksv-layer-popover:9999}
+#overlay>.modalcover{z-index:var(--ksv-layer-dialog)}
+body>.toast{z-index:var(--ksv-layer-toast)}
+body>.uxmenucover{z-index:var(--ksv-layer-command)}
+body>.u42popover{z-index:var(--ksv-layer-popover)}
+#overlay>.modalcover:not(.u50cover):not(.ws23cover){background:rgba(18,29,32,.48)}
+#overlay .u42ordinary:focus{outline:none}
+#overlay .u42ordinary :focus-visible{outline:2px solid var(--u94focus);outline-offset:2px}
+
+</style>

@@ -1,0 +1,7 @@
+// RC41: optimistic concurrency extends to unsaved human annotation drafts.
+function rc41DraftConflicts(before,after){const old=new Map(before.annotations.map(x=>[x.id,x])),next=new Map(after.annotations.map(x=>[x.id,x]));let conflicts=[];for(let [id,draft] of kaDrafts){let a=old.get(id),b=next.get(id);if(!a)continue;let dirty=draft.title!==draft.baseTitle||draft.body!==draft.baseBody;if(!dirty)continue;if(!b||a.title!==b.title||a.body!==b.body)conflicts.push({id,title:a.title})}return conflicts}
+function rc41Guard(before,after){let c=rc41DraftConflicts(before,after);if(c.length)throw Error('存在未保存的人工注释：'+c.map(x=>x.title).join('、')+'。请先保存或明确放弃草稿，再重新审阅 AI 修改。')}
+const rc41ReviewBase=kaReview;kaReview=function(raw,p){const r=rc41ReviewBase(raw,p);rc41Guard(r.base,r.next);return r};
+const rc41UndoBase=kaUndo;kaUndo=function(current,record){const next=rc41UndoBase(current,record);rc41Guard(current,next);return next};
+kaHooks.push(ctx=>{if(!kaDrafts.size)return;let list=[...kaDrafts.keys()].filter(id=>ctx.d.annotations.some(a=>a.id===id));if(!list.length)return;ctx.side.append(el('details',{},el('summary',{text:'未保存的人工草稿（'+list.length+'）'}),el('p',{text:'AI 不能覆盖或撤销这些草稿所对应的注释。可回到对应注释保存。'}),btn('放弃全部未保存注释草稿',()=>{if(!confirm('确定放弃尚未保存的注释文字？已保存的注释不受影响。'))return;for(let id of list)kaDrafts.delete(id);ctx.draw()})))});
+// Historical version-only launcher wrapper consolidated in 157-final-reliability.js.

@@ -1,0 +1,2 @@
+(async()=>{try{try{db=await openDB();const saved=await readDB();if(saved?.version===1&&Array.isArray(saved.packages))state=saved;else if(saved)throw Error('存储版本无法读取');else{seed();save()}u91Startup='工程初始化完成';u91Log('startup','storage','ok')}catch{v8ReadFailed=!!db;u91Startup=db?'读取失败 · 保护旧存储':'临时会话 · 无持久化';u91Log('startup','storage','fallback');seed()}render();u97Observe("启动基线","系统");if(v8ReadFailed)toast('旧数据读取失败：已禁止覆盖旧存储，请导出备份')}catch{u91Startup='启动界面或初始化失败';u91Control.setSafe(true);u91Log('startup','core','fatal');u91Fatal()}})();
+</script></body></html>

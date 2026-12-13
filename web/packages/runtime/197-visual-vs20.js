@@ -1,0 +1,3 @@
+// Classify explicit workbench hosts, never style authored iframe/canvas content.
+const ksv20Roots={rc3root:'应用创作',rc4root:'公式与节点',rc5root:'节点与布局',rc6root:'事件',rc7root:'仿真',rc8root:'空间场景',rc9root:'专业三维',rc10root:'材质渲染',rc11root:'物理',rc12root:'动画',rc13root:'科学',rc14root:'媒体',rc15root:'综合工作台'};
+const ksv20Modal=modal;modal=function(title,body,actions=[]){const close=ksv20Modal(title,body,actions);const box=$('#overlay .modal');const key=Object.keys(ksv20Roots).find(k=>body?.classList?.contains(k));if(key&&box){box.classList.add('ksv20-workbench');box.dataset.ksv20Kind=key;body.classList.add('ksv20-body');}return close};

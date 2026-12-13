@@ -1,0 +1,2 @@
+// RC96: bounded owner diagnostics; explicit scope, not a heap profiler.
+function ks96LifecycleStatus(){const d=ksLifecycle.diagnostics();return {owners:d.owners,observers:d.observers,errors:d.errors,taskScopes:[...rc40Scopes].map(s=>({live:s.live(),...s.stats()})),resourceOwners:[...rc54Owners].map(o=>({id:o.id,live:o.live(),resources:o.stats()})),scope:'登记的宿主组件及共享资源台账；未登记的任务、媒体、GPU、Worker仍需迁移'}}
