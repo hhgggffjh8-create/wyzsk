@@ -82,6 +82,7 @@ const ksStudy = (() => {
   // notes made from a running package receive the optional location descriptor.
   function notes(item, snapshot) {
     const location = capture(item);
+    const copies = ksCopyLabels(state.packages);
     const root = el('div', {class: 'm34notes stack'});
     const note = el('textarea', {
       placeholder: location ? '记下问题、观察或实验结果' : '记录操作过程、测量结果或现场观察（最多 2000 字）',
@@ -116,12 +117,25 @@ const ksStudy = (() => {
       );
     }
 
+    // This is the current library label, not a claim about the version at note time.
+    // Legacy entries can still match by package key. Never recover a link by title.
+    function fieldCopy(n) {
+      const label = copies.get(n.key);
+      if (!label) return null;
+      if (n.location) {
+        const p = state.packages.find(q => 'p:' + q.id === n.key);
+        if (!p || n.location.learningKey !== wk13Key(p)) return null;
+      }
+      return ksCopyBadge('本机当前标识：' + label);
+    }
+
     function paint() {
       const entries = m34Data.notes.filter(n => !item || n.key === item.key);
       paintPrevious(entries);
       list.replaceChildren(...entries.map(n => el('article', {class: 'm34note'},
         el('strong', {text: n.title}),
         el('small', {text: new Date(n.time).toLocaleString() + ' · ' + n.app}),
+        item ? null : fieldCopy(n),
         el('p', {text: n.note}),
         noteLink(n, close, hasDraft),
         n.snapshot && (!n.location || n.snapshot.learning) ?
@@ -166,6 +180,8 @@ const ksStudy = (() => {
     const hint = location ? '笔记独立保存，不会随知识包导出。' :
       '记录独立于创作工程，不改变知识包或组件。' + (snapshot ? '保存时附带当前可用参数快照。' : '');
     root.append(el('p', {class: 'muted', text: hint}));
+    const copy = copies.get(item?.key);
+    if (copy) root.append(ksCopyBadge('当前知识包：' + copy));
     if (location) {
       root.append(el('strong', {text: '记录位置 ' + location.label}));
       // Keep the task beside the draft, outside both the saved note and the repainted list.
