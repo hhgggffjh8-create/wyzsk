@@ -1,24 +1,66 @@
 # Knowledge Studio · 网页知识馆
 
-**A cross-platform knowledge authoring and learning workspace.**  
-面向交互式知识内容的创作、管理与学习工具。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Source checks](https://github.com/hhgggffjh8-create/wyzsk/actions/workflows/source-ci.yml/badge.svg)](https://github.com/hhgggffjh8-create/wyzsk/actions/workflows/source-ci.yml)
 
-Knowledge Studio explores a way to turn individual knowledge points into reusable, interactive learning experiences. The intended workflow is desktop-first for authoring and mobile-first for learning and exploration.
+**An interactive knowledge authoring and learning workspace.**  
+面向交互式知识内容的创作、管理与学习工具：桌面优先创作，移动端优先学习体验。
 
-## Project overview / 项目概览
+Knowledge Studio explores reusable, interactive knowledge packages for technical education and self-directed learning. A knowledge package combines content, media, visual boards and interactive elements rather than limiting learning to static text.
 
-- Knowledge Package Editor: organize knowledge packages, boards and learning resources in a visual workspace.
-- The editor candidate includes media containers, interactive hotspots, a canvas and an editing timeline.
-- Web, Android and server packages are available in this repository for evaluation.
-- Development goal: make interactive technical and educational content easier to create, share and reuse.
+## Explore / 项目功能
 
-The project is an early-stage development snapshot. Features may be incomplete; installation, compatibility and security have not been independently verified.
+- Visual knowledge-package editor: boards, media containers, editing timeline and interactive hotspots.
+- Browser-local project storage, portable knowledge packages and import/export.
+- Web and Android implementations, with an optional Python/SQLite version service.
+- Extensible runtime and diagnostics modules for learning interactions, simulations and editing.
 
-## Try the project / 快速体验
+This is an early-stage project based on RC136 / VS36. It is not a production-certified service. Use non-sensitive sample data and maintain backups.
 
-Download the [standalone HTML editor candidate](releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html) from GitHub (use the download/raw option) and open it in a modern browser. This is a candidate build, not a verified stable release. Use sample data first and keep backups.
+## Source / 源码结构
 
-## Downloads / 下载
+| Directory | Contents |
+| --- | --- |
+| [web/](web/) | Vite, TypeScript and JavaScript; editor, runtime, storage, resources and diagnostics |
+| [android/](android/) | Kotlin Android application, Gradle project and bundled web runtime |
+| [server/](server/) | Python standard-library version service and integration test |
+| [docs/](docs/) | Project information and development guidance |
+| [releases/](releases/) | Original candidate build and historical source archives |
+
+## Build locally / 本地运行
+
+### Web
+
+Use Node.js 22.12+ or 24 and npm.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Production build: `npm run build`. Preview: `npm run preview`. The output is `web/dist/`. The original web README describes the earlier monorepo; use the paths above for this repository.
+
+### Android
+
+Use JDK 17 or 21 and Android SDK Platform 35. Open `android/` in Android Studio or run:
+
+```sh
+cd android
+./gradlew :app:assembleDebug
+```
+
+On Windows use `gradlew.bat :app:assembleDebug`. Use test devices and debug builds; production signing keys must remain private.
+
+### Server (optional)
+
+Use Python 3.10+. Create a private `server/.env` based on [server/.env.example](server/.env.example), replace the placeholder with a random unique token, and load those environment variables before running `python3 server.py` from the server directory. Default binding is loopback only. See [server documentation](server/README.md) for the API and deployment caveats.
+
+```sh
+python3 server/tests/server.py
+```
+
+## Try and download / 体验与下载
 
 | Artifact | Purpose |
 | --- | --- |
@@ -33,31 +75,30 @@ Download the [standalone HTML editor candidate](releases/Knowledge-Package-Edito
 
 To verify a downloaded file on Windows, run `Get-FileHash -Algorithm SHA256 .\filename` in PowerShell; on Linux use `sha256sum filename`. Compare with the published checksum. A matching checksum establishes file integrity relative to this list, not safety or provenance.
 
-## Project site and checks / 项目页面与检查
+The [standalone editor HTML](releases/Knowledge-Package-Editor-V1.0-VS36-candidate.html) can be downloaded and opened locally. The [project landing page](docs/index.html) is prepared for GitHub Pages. A hosted service is not assumed to be running.
 
-- [Project landing page source](docs/index.html) — static introduction, not a live editor.
-- [Source migration and release checklist](docs/source-migration.md) — review and migration plan.
-- Run `python scripts/verify_artifacts.py` to check published checksums, archive integrity and basic HTML structure; run `python scripts/audit_archives.py` to inventory source archives without executing or extracting them. These checks do not replace functional tests or a security audit.
+## Verification / 测试
 
-## Development / 开发
+GitHub Actions runs source build checks, server integration tests and artifact verification. See the [Actions tab](https://github.com/hhgggffjh8-create/wyzsk/actions) for actual results. Static checks and test passes do not establish security, complete browser compatibility or Android device performance.
 
-Source is currently distributed as ZIP archives. Extract the relevant archive locally, review its included configuration and dependencies, and follow any included build instructions. Exact build commands will be documented after verification. Do not deploy a server package to a public network before reviewing authentication, configuration and secrets.
+Run `python3 scripts/verify_artifacts.py` from the repository root to check original release hashes. `python3 scripts/audit_archives.py` provides a limited archive inventory.
 
 ## Roadmap / 路线图
 
-- [ ] Move reviewed source archives into a readable, version-controlled source tree.
-- [ ] Document reproducible web, Android and server builds.
-- [ ] Improve editor usability, accessibility and mobile learning workflows.
-- [ ] Add automated tests for editing, import/export and data recovery.
-- [ ] Review third-party dependencies, assets and licensing.
-- [ ] Document the knowledge package format and reusable interactive components.
+- [x] Publish the editable web, Android and server source trees.
+- [x] Add build instructions, contribution guidance and automated checks.
+- [ ] Expand browser regression tests for editing, import/export, recovery and mobile layout.
+- [ ] Verify Android installation and real-device behavior.
+- [ ] Review bundled assets and third-party license provenance in depth.
+- [ ] Improve accessibility and document the knowledge-package format.
+- [ ] Publish a verified stable release and build a contributor community.
 
-## Contributing / 参与贡献
+## Contribute / 参与贡献
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for suggested issue and contribution workflows. For security concerns see [SECURITY.md](SECURITY.md).
+Feedback and patches are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Use the issue tracker for real reproducible bugs and feature requests.
 
 ## License / 许可证
 
-A project-wide open-source license has not yet been selected and verified. Public access to this repository does not itself grant permission to redistribute or modify its contents. Third-party components may have separate terms. The maintainer intends to review source ownership and dependencies before publishing a license.
+Project-owned code and documentation are released under the [MIT License](LICENSE). Third-party materials retain their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Historical archives and binaries are preserved for reproducibility and are not represented as independently cleared for redistribution.
 
 Maintainer: [@hhgggffjh8-create](https://github.com/hhgggffjh8-create).
