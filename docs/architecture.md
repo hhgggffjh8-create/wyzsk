@@ -19,6 +19,12 @@ Knowledge Studio currently contains three independently buildable components. Th
 
 `web/apps/web/vite.config.ts` assembles the ordered fragments in `web/packages/order.json`, transpiles TypeScript, emits the HTML runtime and generates an offline service worker. The order matters: these legacy and newer modules share runtime globals. Prefer small changes that preserve the existing transaction and lifecycle contracts.
 
+## Reusing an HTML component / 查看组件用在哪些画板
+
+在「全局知识组件目录」或「版本化全局组件库」选择一个资源，展开「引用此版本的工程」下的知识包。画板序号按当前工程排列，实例数包括同一画板上重复放入的组件。重名知识包可用展开后的 ID 区分。
+
+The read-only list matches a board container’s `componentResourceId` to the selected resource ID, not a title or manifest version. A copied resource has its own references. A resource listed in a package, a template or a dynamically loaded dependency does not by itself count as a placed instance. An empty list is not evidence that deleting a resource is safe.
+
 ## Storage and portability
 
 The browser uses IndexedDB for project persistence. The optional Python server stores private versioned knowledge packages in SQLite. Portable packages use the schema described in [knowledge-package-format.md](knowledge-package-format.md). Local project persistence, backup/checkpoint data and server versions are different mechanisms; they should not be treated as interchangeable.
