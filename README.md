@@ -96,6 +96,10 @@ Run `python3 scripts/verify_artifacts.py` from the repository root to check orig
 - [ ] Improve accessibility and document the knowledge-package format.
 - [ ] Publish a verified stable release and build a contributor community.
 
+## Package format / 知识包格式
+
+See the [schema 1 format guide](docs/knowledge-package-format.md) and [sample package](web/examples/sample.kspkg). Browser tests exercise the existing codec on that sample; these tests are distinct from complete UI import/export testing.
+
 ## Contribute / 参与贡献
 
 Feedback and patches are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Use the issue tracker for real reproducible bugs and feature requests.
