@@ -89,7 +89,38 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       (version ? '声明版本 ' + version : '未声明版本')];
   }
 
-  function review(model, label, action, run) {
+  function sizeLabel(bytes) {
+    if (!Number.isSafeInteger(bytes) || bytes < 0) return '未知';
+    const exact = bytes.toLocaleString('zh-CN') + ' 字节';
+    return bytes < 1024 ? exact : u66Fmt(bytes) + '（' + exact + '）';
+  }
+
+  function appendSizes(details, {rs, manifest, legacy}, fileBytes) {
+    details.append(el('strong', {text: '实际文件：' + sizeLabel(fileBytes)}));
+    if (legacy || manifest.schema !== 1 || !Array.isArray(manifest.files)) {
+      details.append(el('small', {text: '无可移植清单，资源原始大小未知。'}));
+      return;
+    }
+    // Both paths already have schema-1 sizes. Never decode resource data for this preview.
+    const sizes = new Map(manifest.files.map(file => [file.path, file.size]));
+    const assets = rs.map(r => ({r, size: sizes.get('resources/' + r.id + '.bin')}));
+    if (assets.some(a => !Number.isSafeInteger(a.size) || a.size < 0)) {
+      details.append(el('small', {text: '资源大小信息不全，未计算合计。'}));
+      return;
+    }
+    const total = assets.reduce((sum, a) => sum + a.size, 0);
+    const label = '资源原始合计：' + sizeLabel(total);
+    if (!assets.length) {
+      details.append(el('small', {text: label}));
+      return;
+    }
+    const largest = assets.sort((a, b) => b.size - a.size).slice(0, 3);
+    details.append(reviewList(label,
+      '按清单统计解包后的资源，不含工程数据和索引。以下为最大的 ' + largest.length + ' 项：',
+      largest, ({r, size}) => [fileLabel(r.name) || fileLabel(r.id) || '未命名资源', sizeLabel(size)]));
+  }
+
+  function review(model, fileBytes, label, action, run) {
     const {p, rs, manifest} = model;
     const components = rs.filter(r => r.kind === 'component');
     const details = panel();
@@ -98,6 +129,7 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       el('span', {text: p.boards.length + ' 张画板 · ' + rs.length + ' 项资源 · ' +
         components.length + ' 个 HTML 组件'})
     );
+    appendSizes(details, model, fileBytes);
     if (components.length) {
       details.append(reviewList('查看 HTML 组件名称和版本',
         '仅显示文件声明，不会打开组件。名称和版本不能证明来源可信。', components, componentEntry));
@@ -135,7 +167,7 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       const {model, blob, manifest} = await u89Encode(p, state.resources);
       if (!root.isConnected) return;
       status.textContent = '把文件传到手机，在知识馆点「导入知识包」。只导出当前工程的可移植内容，不是全馆备份。';
-      root.append(review({...model, manifest}, '我已核对导出范围和可分享的内容', '下载 .kspkg', () => {
+      root.append(review({...model, manifest}, blob.size, '我已核对导出范围和可分享的内容', '下载 .kspkg', () => {
         download(blob, safeName(model.p.title) + '.kspkg');
         close();
       }));
@@ -181,7 +213,7 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
         status.textContent = model.legacy ?
           '旧版 ZIP 无 SHA-256 清单，仅导入兼容内容。保留完整工程请用电脑端「导入知识包 ZIP」。' :
           'SHA-256 校验通过。校验不代表来源可信，学习时可能运行交互脚本。';
-        details.append(review(model, '我信任文件来源，已核对脚本风险和导入范围',
+        details.append(review(model, selected.size, '我信任文件来源，已核对脚本风险和导入范围',
           '导入独立副本', () => saveCopy(model)));
       } catch (error) {
         if (current === request) status.textContent = '未导入：' + error.message;
