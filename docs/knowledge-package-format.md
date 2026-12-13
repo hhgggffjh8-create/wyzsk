@@ -30,6 +30,8 @@ The browser smoke suite transfers the actual downloaded bytes between separate d
 
 画板加载后点 **笔记**，输入区上方会标出所在页。若作者填写并启用了导览，可在标题上方展开 **作者的学习导览**，边对照任务边记录观察。导览不会自动复制到个人笔记，笔记也不会随学习包导出。
 
+再次记录时，展开 **本页上次观察** 可对照同一知识包、同一学习配置、同一画板的最近一条记录。它只显示本机笔记原文，不会填入或覆盖草稿。保存或删除笔记后对照内容会更新。没有匹配记录时不显示；旧笔记仍在下面的列表中。
+
 在含有可用 HTML 组件的画板上点 **放大组件**，可单独操作本页的互动区域。竖屏按顺序排列，宽屏可并排显示，内容较多时可滚动。点 **还原画板** 看回原来的说明和布局。切换视图不会重建组件或修改作品。翻页、关掉作品和重新加载不保证保留临时实验值。
 
 Where service workers and browser storage are available, load the web app online first and let the offline cache finish installing. The browser regression restarts Chromium offline, reopens a local two-component package and verifies live counter-to-calculator updates, the touch area of that example and unchanged sandbox attributes. This is not a guarantee that external resources, arbitrary third-party components or native file imports work offline.

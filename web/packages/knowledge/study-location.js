@@ -92,8 +92,33 @@ const ksStudy = (() => {
     const status = el('small', {text: m34StorageText()});
     const hasDraft = () => !!note.value.trim() || title.defaultValue !== title.value;
 
+    // Entries already belong to the selected package and are newest first.
+    // Match only the captured board and learning settings, never titles or snapshots.
+    const previous = el('details', {style: {minWidth: '0'}});
+    function paintPrevious(entries) {
+      if (!location) return;
+      const last = entries.find(n =>
+        n.location?.learningKey === location.learningKey &&
+        n.location.boardId === location.boardId && typeof n.note === 'string' && n.note.trim());
+      previous.hidden = !last;
+      if (!last) {
+        previous.open = false;
+        previous.replaceChildren();
+        return;
+      }
+      const date = Number.isFinite(last.time) ? new Date(last.time) : null;
+      const when = date && Number.isFinite(date.getTime()) ? ' · ' + date.toLocaleString() : '';
+      previous.replaceChildren(
+        el('summary', {text: '本页上次观察' + when,
+          style: {cursor: 'pointer', minHeight: '44px', padding: '10px 0', overflowWrap: 'anywhere'}}),
+        el('div', {text: last.note, dir: 'auto', tabindex: '0', role: 'region', 'aria-label': '上次观察原文',
+          style: {whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 'min(24vh, 12rem)', overflowY: 'auto'}})
+      );
+    }
+
     function paint() {
       const entries = m34Data.notes.filter(n => !item || n.key === item.key);
+      paintPrevious(entries);
       list.replaceChildren(...entries.map(n => el('article', {class: 'm34note'},
         el('strong', {text: n.title}),
         el('small', {text: new Date(n.time).toLocaleString() + ' · ' + n.app}),
@@ -146,6 +171,7 @@ const ksStudy = (() => {
       // Keep the task beside the draft, outside both the saved note and the repainted list.
       const guide = ksLearningGuide(u77Active);
       if (guide) root.append(guide);
+      root.append(previous);
     }
     root.append(field('标题', title), field('观察与结果', note),
       el('div', {class: 'row'}, btn('保存记录', add, 'primary'), btn('导出全部记录 JSON', m34ExportNotes)),
