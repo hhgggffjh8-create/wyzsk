@@ -1093,14 +1093,14 @@ function k31Usage(r) {
   return uses;
 }
 
-function k31UsagePanel(usage) {
+function k31UsagePanel(usage, label = '此版本') {
   const panel = el('section', {style: {minWidth: '0', overflowWrap: 'anywhere'}},
-    el('h3', {text: '引用此版本的工程'}));
+    el('h3', {text: '引用' + label + '的工程'}));
   if (!usage.length) {
     panel.append(el('small', {text: '没有画板直接引用此资源'}));
     return panel;
   }
-  panel.append(el('small', {text: '展开查看画板。仅统计当前资源的直接实例，不含模板和动态引用。'}));
+  panel.append(el('small', {text: '展开查看画板。仅统计该资源的直接实例，不含模板和动态引用。'}));
   for (const {p, count, boards} of usage) {
     const row = el('details', {}, el('summary', {
       text: p.title + ' · ' + boards.length + ' 张画板 · ' + count + ' 个实例',

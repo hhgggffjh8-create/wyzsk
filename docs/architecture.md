@@ -21,11 +21,13 @@ Knowledge Studio currently contains three independently buildable components. Th
 
 ## Reusing an HTML component / 查看组件用在哪些画板
 
-在「全局知识组件目录」或「版本化全局组件库」选择一个资源，展开「引用此版本的工程」下的知识包。画板序号按当前工程排列，实例数包括同一画板上重复放入的组件。重名知识包可用展开后的 ID 区分。
+在「全局知识组件目录」或「版本化全局组件库」选择一个资源，在对应的引用列表中展开知识包。画板序号按当前工程排列，实例数包括同一画板上重复放入的组件。重名知识包可用展开后的 ID 区分。
 
 The read-only list matches a board container’s `componentResourceId` to the selected resource ID, not a title or manifest version. A copied resource has its own references. A resource listed in a package, a template or a dynamically loaded dependency does not by itself count as a placed instance. An empty list is not evidence that deleting a resource is safe.
 
 在「版本化全局组件库」选择当前资源，再选同一组件族的 **对照版本**，点 **检查接口变化**。比较方向始终是「对照版本 → 当前版本」，与版本号大小无关。例如同一输出从 `number` 改为 `string` 时会显示原类型和目标类型。对照项带资源 ID，可区分同版本号的副本。页面沿用原始 JSON 结果，只比较名称和输入输出类型，不检查默认值或代码行为。
+
+展开比较结果里的 **对照版本的引用**，可查看对照资源的知识包、画板及实例数，不需要离开比较页。上方「引用当前版本的工程」对应目标资源，二者按资源 ID 独立统计。画板引用某版本，不代表它用到了发生变化的端口。
 
 ## Storage and portability
 
