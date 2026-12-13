@@ -25,6 +25,8 @@ Knowledge Studio currently contains three independently buildable components. Th
 
 The read-only list matches a board container’s `componentResourceId` to the selected resource ID, not a title or manifest version. A copied resource has its own references. A resource listed in a package, a template or a dynamically loaded dependency does not by itself count as a placed instance. An empty list is not evidence that deleting a resource is safe.
 
+在「版本化全局组件库」选择当前资源，再选同一组件族的 **对照版本**，点 **检查接口变化**。比较方向始终是「对照版本 → 当前版本」，与版本号大小无关。例如同一输出从 `number` 改为 `string` 时会显示原类型和目标类型。对照项带资源 ID，可区分同版本号的副本。页面沿用原始 JSON 结果，只比较名称和输入输出类型，不检查默认值或代码行为。
+
 ## Storage and portability
 
 The browser uses IndexedDB for project persistence. The optional Python server stores private versioned knowledge packages in SQLite. Portable packages use the schema described in [knowledge-package-format.md](knowledge-package-format.md). Local project persistence, backup/checkpoint data and server versions are different mechanisms; they should not be treated as interchangeable.
