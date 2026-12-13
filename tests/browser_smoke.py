@@ -86,8 +86,12 @@ def exercise_editor(page, name):
     page.screenshot(path=str(OUT / f"{name}-create-dialog.png"))
     dialog.get_by_role("button", name="创建并进入", exact=True).click()
     expect(dialog).to_have_count(0)
+    assert page.evaluate("r26Status") == "已保存至本机", "creation finished before first save"
     page.wait_for_function("title => state.packages.some(p => p.title === title)", arg=title)
     created = page.evaluate("title => state.packages.find(p => p.title === title)", title)
+    assert page.evaluate(
+        "id => screen === 'editor' && pid === id", created["id"]
+    ), "editor opened on the wrong package"
     assert len(created["boards"]) == 1, "new package should contain one initial board"
     assert page.evaluate("state.packages.length") == initial + 1, "unexpected package count"
     page.screenshot(path=str(OUT / f"{name}-editor.png"))
@@ -102,6 +106,26 @@ def exercise_editor(page, name):
     assert page.evaluate("state.packages.length") == initial + 1, "package count changed on reload"
     page.screenshot(path=str(OUT / f"{name}-reloaded.png"))
     print(f"PASS {name}: create, cancel, IndexedDB persistence and reload")
+
+
+def exercise_failed_save(page, name):
+    # Last case in an isolated browser context: close only this test page's
+    # database handle to simulate unavailable storage without deleting data.
+    title = f"CI unsaved {name}"
+    page.evaluate("go('manager')")
+    page.locator("button:visible").filter(has_text="创建知识包").first.click()
+    dialog = page.get_by_role("dialog").filter(has_text="创建知识包")
+    dialog.locator("input:visible").first.fill(title)
+    page.evaluate("db.close()")
+    dialog.get_by_role("button", name="创建并进入", exact=True).click()
+    expect(dialog).to_have_count(0)
+    expect(page.locator("#toast")).to_contain_text("尚未保存到本机")
+    expect(page.locator("#toast")).to_be_visible()
+    assert page.evaluate("title => screen === 'editor' && pack()?.title === title", title)
+    assert page.evaluate("r26Status !== '已保存至本机'"), "false save confirmation"
+    page.screenshot(path=str(OUT / f"{name}-save-warning.png"))
+    print(f"PASS {name}: failed save keeps unsaved work open and warns the user")
+
 
 def main():
     OUT.mkdir(exist_ok=True)
@@ -146,6 +170,7 @@ def main():
                     page.reload(wait_until="domcontentloaded")
                     expect(page.locator("#main")).not_to_be_empty(timeout=20000)
                     exercise_editor(page, name)
+                    exercise_failed_save(page, name)
                     assert not errors, f"{name}: uncaught browser errors: {errors[:3]}"
                     print(f"PASS {name}: startup and reload")
                     context.close()
