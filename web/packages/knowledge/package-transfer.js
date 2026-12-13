@@ -33,7 +33,7 @@ function ksLearningGuide(p, {expanded = false} = {}) {
 }
 
 // Reuse schema 1 and the existing project transaction; no new storage or sync format.
-const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTransfer() {
+const {ksTransferCard, ksTransferEntry, m34Import, ksCopyLabels, ksCopyBadge} = (function installPackageTransfer() {
   const panel = () => el('div', {
     class: 'stack', style: {overflowWrap: 'anywhere', minWidth: '0'},
     // The file picker and consent checkbox are not unsaved document edits.
@@ -183,9 +183,53 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
       btn('导出到手机', () => exportForLearning(p), 'primary'));
   }
 
+  const declared = value => typeof value === 'string' ? value.trim() : '';
+  const invisibleControls = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+
+  // Build from the whole library, not a search result, favorites or recency order.
+  // Labels are display-only. Navigation and progress still use the exact package ID.
+  function ksCopyLabels(packages) {
+    const groups = new Map();
+    for (const p of packages) {
+      const title = declared(p.title);
+      if (!title) continue;
+      if (!groups.has(title)) groups.set(title, []);
+      groups.get(title).push(p);
+    }
+    const labels = new Map();
+    for (const same of groups.values()) {
+      if (same.length < 2) continue;
+      const counts = new Map(), codes = new Map();
+      for (const p of same) {
+        const version = declared(p.version);
+        counts.set(version, (counts.get(version) || 0) + 1);
+      }
+      for (const p of same) {
+        const version = declared(p.version);
+        // Keep file-provided labels bounded and prevent directional controls hiding the code.
+        const chars = Array.from(version.slice(0, 66));
+        const shown = chars.slice(0, 32).join('').replace(invisibleControls, '').replace(/\s+/g, ' ').trim();
+        const parts = [shown ? '版本 ' + shown + (chars.length > 32 ? '…' : '') : '未声明版本'];
+        if (!shown || shown !== version || counts.get(version) > 1) {
+          // A local mnemonic, never a content fingerprint or proof of authenticity.
+          const code = rc42Checksum(String(p.id)).slice(0, 6).toUpperCase();
+          const n = (codes.get(code) || 0) + 1;
+          codes.set(code, n);
+          parts.unshift('本机 #' + code + (n > 1 ? '-' + n : ''));
+        }
+        labels.set('p:' + p.id, parts.join(' · '));
+      }
+    }
+    return labels;
+  }
+
+  function ksCopyBadge(label) {
+    return label ? el('small', {text: label, dir: 'ltr',
+      style: {fontSize: '12px', fontWeight: '600', overflowWrap: 'anywhere', minWidth: '0'}}) : null;
+  }
+
   function showExistingCopies(details, incoming) {
     // Compare the actual declarations, not a clipped label or the manifest version fallback.
-    const declared = value => typeof value === 'string' ? value.trim() : '';
     const title = declared(incoming.title);
     if (!title) return;
     const same = state.packages.filter(p => declared(p.title) === title);
@@ -293,5 +337,5 @@ const {ksTransferCard, ksTransferEntry, m34Import} = (function installPackageTra
     else if (!entry) intro.append(btn('导入知识包', m34Import));
   }
 
-  return {ksTransferCard, ksTransferEntry, m34Import};
+  return {ksTransferCard, ksTransferEntry, m34Import, ksCopyLabels, ksCopyBadge};
 })();
