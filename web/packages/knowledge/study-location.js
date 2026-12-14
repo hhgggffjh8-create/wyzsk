@@ -40,50 +40,56 @@ const ksStudy = (() => {
     return (memoryOnly ? '本次会话 · ' : '上次读到 ') + pageLabel(p, id);
   }
 
-  // A plan stores the learning key and board ID. Its title is for display only.
-  function planPage(entry, p, packageTitle) {
-    const {key, id} = entry;
+  function reviewHint(p, id) {
+    const resume = u77ResumeId(p);
+    if (!resume) return '暂无可用的续读位置';
+    if (resume === id) return '续读位置就是这页';
+    const index = p.boards.findIndex(b => b.id === resume);
+    return '续读位置是第 ' + (index + 1) + ' 页';
+  }
+
+  // Plans and reviews point to a learning key and board ID, never a title.
+  // Navigation must not rate a review or tick off a plan.
+  function targetPage(entry, p, packageTitle, review) {
+    const {key, id, due} = entry;
     if (!p) return {title: '原知识包不可用', hint: '知识包已移除或学习设置已变化'};
     const exactBoard = () => typeof id === 'string' && id.length > 0 && p.boards.filter(b => b.id === id).length === 1;
     if (!exactBoard()) return {title: packageTitle, hint: '原画板已移除或标识不唯一'};
-    const title = packageTitle + ' / ' + pageLabel(p, id);
+    const title = (packageTitle || '未命名知识包') + (review ? ' · 复习目标 ' : ' / ') + pageLabel(p, id);
     if (u77ResumeId(p, id) !== id) return {title, hint: '请按原学习路径解锁此页'};
 
-    // Don't replace an active experiment or editing session to visit a plan.
+    const hint = review ? reviewHint(p, id) : '';
+    const section = review ? '掌握与复习' : '学习计划';
     const atLibrary = () => screen === 'home' && wk13Role === 'learn' && !preview;
-    if (!atLibrary()) return {title, hint: '可从知识馆首页的学习计划打开这页'};
+    if (!atLibrary()) return {title, hint: (hint ? hint + ' · ' : '') + '可从知识馆首页的「' + section + '」打开这页'};
 
     const action = btn('打开这页', () => {
       if (!atLibrary() || u65Runtime.busy || u65Runtime.armed) return toast('请先结束当前操作并返回知识馆');
-      if (!u78Data.plans.includes(entry) || entry.key !== key || entry.id !== id ||
+      const current = review
+        ? u78Data.reviews.includes(entry) && entry.due === due && Number.isFinite(due) && due <= Date.now()
+        : u78Data.plans.includes(entry);
+      if (!current || entry.key !== key || entry.id !== id ||
           u78Pack(key) !== p || state.packages.filter(q => q.id === p.id).length !== 1 ||
           !exactBoard() || u77ResumeId(p, id) !== id) {
-        return toast('计划或画板已变化，请重新打开学习计划');
+        return toast('记录或画板已变化，请重新打开「' + section + '」');
       }
       if (!ks111MayNavigate()) return;
       const box = action.closest('#overlay .u78modal');
-      if (!box?.u42Close) return toast('请重新打开学习计划');
+      if (!box?.u42Close) return toast('请重新打开「' + section + '」');
       box.u42Close();
       if (box.isConnected) return; // The learner declined to discard unsaved inputs.
       wk13Read(p, {studyBoard: id});
     });
     action.setAttribute('aria-label', '打开这页：' + title);
-    return {title, action};
+    return {title, hint, action};
   }
 
-  // The due list has already matched the learning key. Only describe the target;
-  // selecting a rating and opening the package are still separate actions.
-  function reviewTarget(p, id, packageTitle) {
-    if (!p || typeof id !== 'string' || !id || p.boards.filter(b => b.id === id).length !== 1) {
-      return {title: packageTitle || '原知识包不可用', hint: '无法确认复习画板'};
-    }
-    const title = (packageTitle || '未命名知识包') + ' · 复习目标 ' + pageLabel(p, id);
-    if (u77ResumeId(p, id) !== id) return {title, hint: '请按原学习路径解锁此页'};
-    const resume = u77ResumeId(p);
-    if (!resume) return {title, hint: '暂无可用的续读位置'};
-    if (resume === id) return {title, hint: '续读位置就是这页'};
-    const index = p.boards.findIndex(b => b.id === resume);
-    return {title, hint: '续读位置是第 ' + (index + 1) + ' 页，请按目标页码切换'};
+  function planPage(entry, p, packageTitle) {
+    return targetPage(entry, p, packageTitle, false);
+  }
+
+  function reviewTarget(entry, p, packageTitle) {
+    return targetPage(entry, p, packageTitle, true);
   }
 
   function capture(item) {

@@ -22,7 +22,7 @@ SOURCE = NOTICES | {
     "web/packages/platform-contract/capabilities.ts",
     "docs/architecture.md", "docs/knowledge-package-format.md", "docs/verification.md",
     "tests/browser_smoke.py", "tests/package_transfer.py", "tests/study_resume.py",
-    "scripts/package_web.py",
+    "docs/roadmap.md", "tests/study_targets.py", "scripts/package_web.py",
 } | {"web/apps/web/public/" + name for name in STATIC}
 
 
