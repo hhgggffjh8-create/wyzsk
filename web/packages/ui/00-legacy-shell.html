@@ -2268,8 +2268,28 @@ u48Capabilities.push(['沉浸式知识体验','V0.77 网页原型','底部路径
 // TODO native reminders, synced learning profile, historical wrong-answer events, exact locked-board deep links.
 const u78Key='studio.learning78',u78Day=86400000,u78Intervals=[1,3,7,14,30,60];
 let u78Data={version:1,goal:3,plans:[],reviews:[],practice:[]},u78Stored=false;
-try{const raw=JSON.parse(localStorage.getItem(u78Key)||'null');if(raw?.version===1&&Array.isArray(raw.plans)&&Array.isArray(raw.reviews)&&Array.isArray(raw.practice)){u78Data={version:1,goal:Math.max(1,Math.min(30,Number(raw.goal)||3)),plans:raw.plans.filter(x=>x&&typeof x.key==='string'&&typeof x.id==='string').slice(0,500),reviews:raw.reviews.filter(x=>x&&typeof x.key==='string'&&typeof x.id==='string'&&Number.isFinite(x.due)&&Number.isFinite(x.at)&&Number.isInteger(x.level)&&x.level>=0&&x.level<6&&[1,2,3,4].includes(x.rating)).slice(0,2000),practice:raw.practice.filter(x=>x&&typeof x.text==='string'&&typeof x.key==='string').slice(0,200)};u78Stored=true}}catch{}
-function u78Save(){try{localStorage.setItem(u78Key,JSON.stringify(u78Data));u78Stored=true}catch{u78Stored=false}return u78Stored}
+// Keep failed submissions in the existing session profile and its export. Pending
+// markers are runtime-only: retry writes the profile, never a second practice row.
+const u78PendingPractice=new Set();
+let u78LastProfile=null,u78Conflict=false;
+try{const source=localStorage.getItem(u78Key);const raw=JSON.parse(source||'null');if(raw?.version===1&&Array.isArray(raw.plans)&&Array.isArray(raw.reviews)&&Array.isArray(raw.practice)){u78LastProfile=source;u78Data={version:1,goal:Math.max(1,Math.min(30,Number(raw.goal)||3)),plans:raw.plans.filter(x=>x&&typeof x.key==='string'&&typeof x.id==='string').slice(0,500),reviews:raw.reviews.filter(x=>x&&typeof x.key==='string'&&typeof x.id==='string'&&Number.isFinite(x.due)&&Number.isFinite(x.at)&&Number.isInteger(x.level)&&x.level>=0&&x.level<6&&[1,2,3,4].includes(x.rating)).slice(0,2000),practice:raw.practice.filter(x=>x&&typeof x.text==='string'&&typeof x.key==='string').slice(0,200)};u78Stored=true}}catch{}
+function u78Save(){
+ const checkProfile=u78PendingPractice.size>0||u78Conflict;
+ for(const item of u78PendingPractice)if(!u78Data.practice.includes(item))u78PendingPractice.delete(item);
+ try{
+   if(checkProfile){
+     // A newly granted storage permission may expose an older, unread profile.
+     u78Conflict=localStorage.getItem(u78Key)!==u78LastProfile;
+     if(u78Conflict){u78Stored=false;return false}
+   }
+   const serialized=JSON.stringify(u78Data);
+   localStorage.setItem(u78Key,serialized);
+   u78LastProfile=serialized;
+   u78PendingPractice.clear();
+   u78Stored=true;
+ }catch{u78Stored=false}
+ return u78Stored;
+}
 function u78Pack(key){return state.packages.find(p=>wk13Key(p)===key)}
 function u78Board(key,id){return u78Pack(key)?.boards.find(b=>b.id===id)}
 function u78Rating(p,id,r,now=Date.now()){if(!p.boards.some(b=>b.id===id)||![1,2,3,4].includes(r))throw Error('无效复习对象');const key=wk13Key(p),i=u78Data.reviews.findIndex(x=>x.key===key&&x.id===id),old=u78Data.reviews[i];if(i<0&&u78Data.reviews.length>=2000)throw Error('复习记录容量已满，请先导出');let level=r===1?0:r===2?Math.max(0,(old?.level??0)-1):Math.min(5,(old?.level??-1)+(r===4?2:1));const delay=r===1?10*60000:r===2?u78Day:u78Intervals[level]*u78Day;const entry={key,id,rating:r,level,at:now,due:now+delay,count:(old?.count||0)+1};if(i>=0)u78Data.reviews[i]=entry;else u78Data.reviews.push(entry);u78Save();return entry}
@@ -2277,7 +2297,16 @@ function u78Plan(p,id,date=''){if(!p.boards.some(b=>b.id===id))throw Error('画�
 function u78Due(now=Date.now()){return u78Data.reviews.filter(x=>x.due<=now&&u78Board(x.key,x.id)).sort((a,b)=>a.due-b.due)}
 function u78Wrong(){return state.packages.flatMap(p=>(p.learning?.questions||[]).filter(q=>wk13Record(p)?.answers?.[q.id]?.correct===false).map(q=>({p,q,a:wk13Record(p).answers[q.id]})))}
 function u78Archive(){return state.packages.flatMap(p=>(wk13Record(p)?.experiments||[]).map(e=>({p,e}))).sort((a,b)=>String(b.e.time).localeCompare(String(a.e.time)))}
-function u78Practice(p,text){text=String(text).trim();if(!text||text.length>2000)throw Error('请填写 1–2000 字实践记录');if(u78Data.practice.length>=200)throw Error('实践档案已满，请先导出');u78Data.practice.unshift({uid:uid(),key:wk13Key(p),text,at:Date.now()});u78Save()}
+function u78Practice(p,text){
+ text=String(text).trim();
+ if(!text||text.length>2000)throw Error('请填写 1–2000 字实践记录');
+ if(u78Data.practice.length>=200)throw Error('实践档案已满，请先导出');
+ const entry={uid:uid(),key:wk13Key(p),text,at:Date.now()};
+ u78Data.practice.unshift(entry);
+ u78PendingPractice.add(entry);
+ u78Save();
+ return entry;
+}
 function u78Export(){const report={...clone(u78Data),exportedAt:new Date().toISOString(),learning:state.packages.map(p=>({key:wk13Key(p),title:p.title,record:wk13Record(p)})),fieldNotes:clone(m34Data.notes)};download(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'learning-profile-v0.78.json')}
 function u78Open(initial='plan',preferred=null,boardId=null){
  if(!state.packages.length)return toast('请先导入知识包');let tab=initial,p=preferred&&state.packages.includes(preferred)?preferred:state.packages[0],bid=p.boards.some(b=>b.id===boardId)?boardId:p.boards[0]?.id;const root=el('div',{class:'u78root stack'}),tabs=el('div',{class:'u78tabs'}),summary=el('div',{class:'u78metrics'}),body=el('div',{class:'u78body stack'}),status=el('small',{class:'muted'});let close;
@@ -2299,14 +2328,28 @@ function u78Open(initial='plan',preferred=null,boardId=null){
    else close();
    if(!root.isConnected)next();
  }
+ // Retain the exact input only in this dialog. Committed session entries are
+ // different from unsubmitted drafts, which must stay out of profile exports.
+ const submitted=new Map();
+ let savedEntry=null,retryFailed=null;
  function optionLabel(pack,key){
-   return (tab==='practice'&&drafts.has(key)?'草稿 · ':'')+packageLabel(pack);
+   if(tab==='practice'&&drafts.has(key))return '草稿 · '+packageLabel(pack);
+   if(tab==='practice'&&[...u78PendingPractice].some(item=>item.key===key))return '待保存 · '+packageLabel(pack);
+   return packageLabel(pack);
  }
  function practiceForm(pack,packSel){
    const key=wk13Key(pack);
+   const pending=u78Data.practice.find(item=>item.key===key&&u78PendingPractice.has(item));
+   const kept=submitted.get(key);
+   const keepInput=!!pending&&kept?.entry===pending;
+   if(!keepInput)submitted.delete(key);
    const note=el('textarea',{rows:4,maxlength:2000,placeholder:'实践目标、过程、结果和改进方向','aria-label':'实践成果'});
-   note.value=drafts.get(key)??'';
+   const feedback=el('small',{role:'status'});
+   note.value=keepInput?kept.value:(drafts.get(key)??'');
+   note.readOnly=keepInput;
    note.oninput=()=>{
+     savedEntry=null;
+     if(!pending)feedback.hidden=true;
      const count=drafts.size;
      if(note.value)drafts.set(key,note.value);
      else drafts.delete(key);
@@ -2316,17 +2359,37 @@ function u78Open(initial='plan',preferred=null,boardId=null){
        if(selected?.value===key)selected.textContent=optionLabel(pack,key);
      }
    };
-   const saveNote=safe(()=>{
+   function checkCopy(){
      if(pack!==p||wk13Key(pack)!==key||u78Pack(key)!==pack)throw Error('关联知识包已变化，请重新确认');
-     u78Practice(pack,note.value);
+   }
+   const saveNote=safe(()=>{
+     checkCopy();
+     const entry=u78Practice(pack,note.value);
+     savedEntry=u78Stored?entry:null;
+     if(!u78Stored)submitted.set(key,{entry,value:note.value});
      drafts.delete(key);
      showDraftCount();
    });
-   body.append(field('关联知识包',packSel),field('实践成果',note),btn('保存实践成果',saveNote,'primary'));
+   body.append(field('关联知识包',packSel),field('实践成果',note),feedback);
+   if(pending){
+     feedback.textContent=u78Conflict?'本机档案已变化，未覆盖。请先导出当前档案，再重新打开核对。':
+       retryFailed===pending?'重试后仍未写入本机。可再次重试，或先导出档案备份。':
+       '实践成果尚未写入本机，仅本次会话可见。请重试或导出档案备份。';
+     if(!u78Conflict)body.append(btn('重试保存到本机',safe(()=>{
+       checkCopy();
+       if(!u78PendingPractice.has(pending)||!u78Data.practice.includes(pending))throw Error('记录已变化，请重新打开实践档案');
+       if(u78Save()){savedEntry=pending;retryFailed=null}
+       else retryFailed=pending;
+     }),'primary'));
+   }else if(savedEntry?.key===key&&u78Stored&&u78Data.practice.includes(savedEntry)){
+     feedback.textContent=drafts.has(key)?'上一条已保存到本机。当前草稿尚未提交。':'实践成果已保存到本机';
+   }else feedback.hidden=true;
+   if(keepInput)body.append(btn('继续写下一条',safe(()=>submitted.delete(key))));
+   else body.append(btn('保存实践成果',saveNote,pending?'':'primary'));
  }
  showDraftCount();
  const safe=fn=>()=>{try{fn();draw()}catch(e){toast(e.message)}};const openPack=pack=>()=>leave(()=>wk13Read(pack));const label=(k,id)=>`${packageLabel(u78Pack(k))||'已移除/版本变化的知识包'} / ${u78Board(k,id)?.name||id}`;const dt=n=>new Date(n).toLocaleString();const item=(title,sub,...children)=>el('article',{class:'u78item'},el('strong',{text:title}),el('small',{text:sub}),el('div',{class:'u78actions'},...children));
- function draw(){const due=u78Due(),wrong=u78Wrong(),archive=u78Archive();const today=new Date().toDateString(),rated=u78Data.reviews.filter(x=>new Date(x.at).toDateString()===today).length;summary.replaceChildren(...[['今日已复习',rated+'/'+u78Data.goal],['待复习',due.length],['待完成计划',u78Data.plans.filter(x=>!x.done).length],['待订正题目',wrong.length]].map(([t,v])=>el('div',{},el('small',{text:t}),el('strong',{text:String(v)}))));tabs.replaceChildren(...[['plan','学习计划'],['review','掌握与复习'],['wrong','错题'],['practice','实践档案']].map(([k,t])=>btn(t,()=>{tab=k;draw()},tab===k?'primary':'')));body.replaceChildren();status.textContent=u78Stored?'个人档案保存在本机浏览器':'档案暂存于会话；若浏览器不允许存储，请导出备份';
+ function draw(){const due=u78Due(),wrong=u78Wrong(),archive=u78Archive();const today=new Date().toDateString(),rated=u78Data.reviews.filter(x=>new Date(x.at).toDateString()===today).length;summary.replaceChildren(...[['今日已复习',rated+'/'+u78Data.goal],['待复习',due.length],['待完成计划',u78Data.plans.filter(x=>!x.done).length],['待订正题目',wrong.length]].map(([t,v])=>el('div',{},el('small',{text:t}),el('strong',{text:String(v)}))));tabs.replaceChildren(...[['plan','学习计划'],['review','掌握与复习'],['wrong','错题'],['practice','实践档案']].map(([k,t])=>btn(t,()=>{tab=k;draw()},tab===k?'primary':'')));body.replaceChildren();status.textContent=u78Stored?'个人档案保存在本机浏览器':u78Conflict?'本机档案已变化，请导出本次会话备份':'档案暂存于会话；若浏览器不允许存储，请导出备份';
  const packSel=selectInput(state.packages.map(x=>{const key=wk13Key(x);return [key,optionLabel(x,key)]}),wk13Key(p),v=>{p=u78Pack(v);bid=p.boards[0]?.id;draw()}),boardSel=selectInput(p.boards.map(b=>[b.id,b.name]),bid,v=>{bid=v;draw()});
  if(tab==='plan'){const date=el('input',{type:'date','aria-label':'目标日期'}),goal=el('input',{type:'number',min:1,max:30,value:u78Data.goal,'aria-label':'每日复习目标'});goal.onchange=()=>{u78Data.goal=Math.max(1,Math.min(30,Math.floor(Number(goal.value)||3)));u78Save();draw()};body.append(field('每日复习目标（不同画板数）',goal),field('知识包',packSel),field('计划画板',boardSel),field('目标日期（可选）',date),btn('加入学习计划',safe(()=>u78Plan(p,bid,date.value)),'primary'));for(const x of [...u78Data.plans].sort((a,b)=>Number(a.done)-Number(b.done)||(a.date||'9999').localeCompare(b.date||'9999'))){const pp=u78Pack(x.key),page=ksStudy.planPage(x,pp,packageLabel(pp));body.append(item(page.title,(x.done?'计划已完成':'待完成')+(x.date?' · '+x.date:'')+(page.hint?' · '+page.hint:''),page.action,btn(x.done?'恢复待办':'完成计划',safe(()=>{x.done=!x.done;u78Save()})),pp?btn('打开知识包',openPack(pp)):null,btn('移除',safe(()=>{u78Data.plans=u78Data.plans.filter(y=>y!==x);u78Save()}))))}}
  if(tab==='review'){body.append(el('p',{class:'muted',text:'掌握度为自评，不替代知识测试成绩。忘记：10 分钟后复习；困难：1 天；熟悉或掌握：按阶段延长间隔。'}),field('知识包',packSel),field('复习画板',boardSel));const old=u78Data.reviews.find(x=>x.key===wk13Key(p)&&x.id===bid);body.append(el('p',{text:old?'最近自评：'+['','忘记','困难','熟悉','掌握'][old.rating]+' · 下次 '+dt(old.due):'尚未自评'}),el('div',{class:'u78actions'},...[1,2,3,4].map((r,i)=>btn(['忘记','困难','熟悉','掌握'][i],safe(()=>u78Rating(p,bid,r))))),el('h3',{text:'到期复习'}));if(!due.length)body.append(el('p',{class:'muted',text:'暂无到期项目。可先在学习过程中自评。'}));else body.append(el('p',{class:'muted',text:'学习首页的「打开这页」直达复习目标，不会自动打分。「选择复习」只切换自评对象。「打开知识包」按原进度续读。'}));
@@ -2336,7 +2399,7 @@ function u78Open(initial='plan',preferred=null,boardId=null){
  }
  body.append(el('details',{},el('summary',{text:'全部复习记录（'+u78Data.reviews.length+'）'}),...u78Data.reviews.slice(0,200).map(x=>item(label(x.key,x.id),'下次 '+dt(x.due),btn('移除复习',safe(()=>{u78Data.reviews=u78Data.reviews.filter(y=>y!==x);u78Save()}))))))}
  if(tab==='wrong'){body.append(el('p',{class:'muted',text:'读取原有测试中最近一次未通过的题目；订正请进入原知识包重新作答。历史已订正错题暂不保存。'}));if(!wrong.length)body.append(el('p',{text:'暂无待订正题目'}));for(const {p:pp,q,a} of wrong)body.append(item(q.prompt,packageLabel(pp)+' · 作答 '+a.attempts+' 次',btn('进入知识包订正',openPack(pp))))}
- if(tab==='practice'){practiceForm(p,packSel);body.append(el('h3',{text:'个人实践成果'}));for(const x of u78Data.practice)body.append(item(packageLabel(u78Pack(x.key))||'历史知识包',dt(x.at),el('p',{class:'u78note',text:x.text}),btn('删除',safe(()=>{if(confirm('删除该实践记录？')){u78Data.practice=u78Data.practice.filter(y=>y.uid!==x.uid);u78Save()}}))));body.append(el('h3',{text:'原有实验记录（'+archive.length+'）'}));for(const {p:pp,e} of archive.slice(0,50))body.append(item(packageLabel(pp)+' / '+e.board,e.time,el('p',{class:'u78note',text:e.note||'参数快照'}),el('details',{},el('summary',{text:'查看参数与输出'}),el('pre',{text:JSON.stringify({variables:e.variables,outputs:e.outputs},null,2)}))));body.append(btn('打开现场记录库',()=>leave(()=>m34Notes())))}
+ if(tab==='practice'){practiceForm(p,packSel);body.append(el('h3',{text:'个人实践成果'}));for(const x of u78Data.practice)body.append(item(packageLabel(u78Pack(x.key))||'历史知识包',dt(x.at)+(u78PendingPractice.has(x)?' · 仅本次会话':''),el('p',{class:'u78note',text:x.text}),btn('删除',safe(()=>{if(confirm('删除该实践记录？')){u78Data.practice=u78Data.practice.filter(y=>y.uid!==x.uid);u78Save()}}))));body.append(el('h3',{text:'原有实验记录（'+archive.length+'）'}));for(const {p:pp,e} of archive.slice(0,50))body.append(item(packageLabel(pp)+' / '+e.board,e.time,el('p',{class:'u78note',text:e.note||'参数快照'}),el('details',{},el('summary',{text:'查看参数与输出'}),el('pre',{text:JSON.stringify({variables:e.variables,outputs:e.outputs},null,2)}))));body.append(btn('打开现场记录库',()=>leave(()=>m34Notes())))}
  }
  root.append(summary,tabs,draftNotice,body,status,btn('导出个人成长档案 JSON',u78Export));close=modal('个人学习中心',root,[]);root.closest('.modal').classList.add('u78modal');draw();
 }

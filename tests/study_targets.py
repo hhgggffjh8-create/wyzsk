@@ -234,3 +234,136 @@ def exercise_practice(browser, url, out, sample):
         page.close()
     assert not errors, errors
     print("PASS mobile: practice drafts isolated by copy, survive tabs, saved-only export and guarded close")
+
+
+def exercise_practice_retry(browser, url, out, sample):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+    page.set_default_timeout(12000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    dialog = page.get_by_role("dialog")
+    package = dialog.locator("select")
+    note = dialog.get_by_label("实践成果")
+    retry = dialog.get_by_role("button", name="重试保存到本机", exact=True)
+    text = "第一次观察：质量增大，加速度减小。"
+    other = "另一个副本，尚未提交。"
+
+    def shot(label):
+        page.screenshot(path=out / f"retry-{label}.png", animations="disabled")
+
+    def stored():
+        return page.evaluate("JSON.parse(localStorage.getItem(u78Key))?.practice ?? []")
+
+    def exported():
+        with page.expect_download() as event:
+            tap(dialog, "导出个人成长档案 JSON")
+        report = json.loads(event.value.path().read_text(encoding="utf-8"))
+        return report["practice"]
+
+    def open_practice(key):
+        page.locator(".u78entry").tap()
+        tap(dialog, "实践档案")
+        package.select_option(key)
+
+    try:
+        page.goto(url)
+        page.wait_for_function('u91Startup.includes("初始化完成")')
+        for _ in range(2):
+            import_copy(page, dialog, sample)
+            tap(dialog, "返回知识馆")
+        first, second = page.evaluate("state.packages.slice(-2).map(wk13Key)")
+        assert first != second
+        open_practice(first)
+        # Deny only this browser profile's learning-record writes. Do not stub the
+        # app's save method: both the error path and recovery use real Storage.
+        deny_writes = """() => {
+            const write = Storage.prototype.setItem;
+            window.restorePracticeWrites = () => { Storage.prototype.setItem = write; };
+            Storage.prototype.setItem = function(key, value) {
+                if (this === localStorage && key === u78Key)
+                    throw new DOMException('Profile writes denied', 'QuotaExceededError');
+                return write.call(this, key, value);
+            };
+        }"""
+        page.evaluate(deny_writes)
+        note.fill(text)
+        tap(dialog, "保存实践成果")
+        records = page.evaluate("u78Data.practice")
+        assert len(records) == 1 and records[0]["key"] == first and records[0]["text"] == text
+        assert stored() == []
+        expect(note).to_have_value(text)
+        expect(dialog).to_contain_text("尚未写入本机")
+        expect(retry).to_be_visible()
+        shot("01-denied")
+        retry.tap()
+        expect(dialog).to_contain_text("重试后仍未写入本机")
+        assert stored() == [] and exported() == records
+        expect(note).to_have_value(text)
+        package.select_option(second)
+        expect(note).to_have_value("")
+        expect(retry).to_have_count(0)
+        note.fill(other)
+        shot("02-other-copy")
+        package.select_option(first)
+        expect(note).to_have_value(text)
+        tap(dialog, "学习计划")
+        tap(dialog, "实践档案")
+        expect(note).to_have_value(text)
+        assert exported() == records
+        page.evaluate("restorePracticeWrites()")
+        retry.tap()
+        expect(dialog).to_contain_text("实践成果已保存到本机")
+        expect(note).to_have_value("")
+        expect(retry).to_have_count(0)
+        assert stored() == records and exported() == records
+        shot("03-recovered")
+        package.select_option(second)
+        expect(note).to_have_value(other)
+        page.reload()
+        page.wait_for_function('u91Startup.includes("初始化完成")')
+        open_practice(first)
+        assert stored() == records and page.evaluate("u78Data.practice") == records
+        expect(dialog.locator(".u78note")).to_have_text(text)
+        expect(retry).to_have_count(0)
+        shot("04-reopened")
+
+        # The first submission can be retried without committing a newer draft.
+        page.evaluate(deny_writes)
+        note.fill("另一次观察，先提交这一条。")
+        tap(dialog, "保存实践成果")
+        expect(note).to_have_value("另一次观察，先提交这一条。")
+        tap(dialog, "继续写下一条")
+        expect(note).to_have_value("")
+        note.fill("未提交的下一条。")
+        page.evaluate("restorePracticeWrites()")
+        retry.tap()
+        expect(note).to_have_value("未提交的下一条。")
+        expect(dialog).to_contain_text("当前草稿尚未提交")
+        records = stored()
+        assert len(records) == 2 and records[0]["text"] == "另一次观察，先提交这一条。"
+        assert exported() == records
+        note.fill("最后一次观察，保留本次输入。")
+        page.evaluate(deny_writes)
+        tap(dialog, "保存实践成果")
+        # While blocked, another tab saved a newer profile. Restoring writes
+        # must not allow retry to overwrite that profile.
+        page.evaluate("""() => {
+            restorePracticeWrites();
+            const newer = JSON.parse(localStorage.getItem(u78Key));
+            newer.goal = 9;
+            localStorage.setItem(u78Key, JSON.stringify(newer));
+        }""")
+        retry.tap()
+        expect(dialog).to_contain_text("本机档案已变化")
+        expect(note).to_have_value("最后一次观察，保留本次输入。")
+        expect(retry).to_have_count(0)
+        shot("05-conflict")
+        assert stored() == records and len(exported()) == 3
+        assert page.evaluate("JSON.parse(localStorage.getItem(u78Key)).goal") == 9
+    except Exception:
+        shot("failure")
+        raise
+    finally:
+        page.close()
+    assert not errors, errors
+    print("PASS mobile: denied practice writes, same record on retry, separate drafts, reload and conflict")

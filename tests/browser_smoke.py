@@ -8,7 +8,7 @@ import time
 from playwright.sync_api import sync_playwright, expect
 from package_transfer import exercise_transfer
 from study_resume import exercise_resume
-from study_targets import exercise_practice, exercise_targets
+from study_targets import exercise_practice, exercise_practice_retry, exercise_targets
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "web" / "dist"
@@ -180,6 +180,7 @@ def main():
                     context.close()
                 exercise_targets(browser, url, OUT, SAMPLE)
                 exercise_practice(browser, url, OUT, SAMPLE)
+                exercise_practice_retry(browser, url, OUT, SAMPLE)
                 browser.close()
                 exercise_resume(p.chromium, url, OUT, SAMPLE)
         finally:
