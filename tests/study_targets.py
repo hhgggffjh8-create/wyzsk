@@ -149,6 +149,14 @@ def exercise_targets(browser, url, out, sample):
 
 
 
+def backup_summary(dialog, expected):
+    summary = dialog.locator("#u78-practice-summary")
+    expect(summary).to_be_visible()
+    expect(summary).to_have_text(expected)
+    export = dialog.get_by_role("button", name="导出个人成长档案 JSON", exact=True)
+    expect(export).to_have_accessible_description(expected)
+
+
 def exercise_practice(browser, url, out, sample):
     page = browser.new_page(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
     page.set_default_timeout(15000)
@@ -183,6 +191,7 @@ def exercise_practice(browser, url, out, sample):
         page.locator(".u78entry").tap()
         tap(dialog, "实践档案")
         package.select_option(keys[0])
+        expect(dialog.locator("#u78-practice-summary")).to_be_hidden()
         note.fill(first)
         expect(dialog).to_contain_text("有 1 份实践草稿")
         shot("01-first")
@@ -190,6 +199,7 @@ def exercise_practice(browser, url, out, sample):
         expect(note).to_have_value("")
         note.fill(second)
         expect(dialog).to_contain_text("有 2 份实践草稿")
+        backup_summary(dialog, "本次导出：实践成果 0 条。2 份草稿不导出。")
         shot("02-other-copy")
         tap(dialog, "学习计划")
         expect(dialog).to_contain_text("有 2 份实践草稿")
@@ -204,6 +214,7 @@ def exercise_practice(browser, url, out, sample):
         expect(note).to_have_value("")
         expect(dialog).to_contain_text("有 1 份实践草稿")
         expect(dialog.locator(".u78note")).to_have_text(first)
+        backup_summary(dialog, "本次导出：实践成果 1 条。1 份草稿不导出。")
         with page.expect_download() as saved:
             tap(dialog, "导出个人成长档案 JSON")
         report = json.loads(saved.value.path().read_text(encoding="utf-8"))
@@ -304,9 +315,33 @@ def exercise_practice_retry(browser, url, out, sample):
         expect(retry).to_have_count(0)
         note.fill(other)
         shot("02-other-copy")
+        backup_summary(dialog, "本次导出：实践成果 1 条（其中 1 条仅本次会话）。1 份草稿不导出。")
+        assert exported() == records
+        expect(note).to_have_value(other)
+        shot("02a-before-export")
+        # Submit a second row from the other same-title copy while blocked.
+        # It counts in the JSON, but is still absent from local storage.
+        note.fill("第二份已提交的记录")
+        tap(dialog, "保存实践成果")
+        backup_summary(dialog, "本次导出：实践成果 2 条（其中 2 条仅本次会话）。")
+        both = exported()
+        assert [(r["key"], r["text"]) for r in both] == [(second, "第二份已提交的记录"), (first, text)]
+        assert stored() == []
+        shot("02b-two-pending")
+        tap(dialog, "继续写下一条")
+        note.fill(other)
+        row = dialog.locator(".u78item").filter(has_text="第二份已提交的记录")
+        page.once("dialog", lambda d: d.accept() if "删除该实践记录" in d.message else d.dismiss())
+        tap(row, "删除")
+        expect(row).to_have_count(0)
+        expect(note).to_have_value(other)
+        backup_summary(dialog, "本次导出：实践成果 1 条（其中 1 条仅本次会话）。1 份草稿不导出。")
+        assert exported() == records and stored() == []
+        shot("02c-after-delete")
         package.select_option(first)
         expect(note).to_have_value(text)
         tap(dialog, "学习计划")
+        backup_summary(dialog, "本次导出：实践成果 1 条（其中 1 条仅本次会话）。1 份草稿不导出。")
         tap(dialog, "实践档案")
         expect(note).to_have_value(text)
         assert exported() == records
@@ -316,6 +351,7 @@ def exercise_practice_retry(browser, url, out, sample):
         expect(note).to_have_value("")
         expect(retry).to_have_count(0)
         assert stored() == records and exported() == records
+        backup_summary(dialog, "本次导出：实践成果 1 条。1 份草稿不导出。")
         shot("03-recovered")
         package.select_option(second)
         expect(note).to_have_value(other)
@@ -325,6 +361,7 @@ def exercise_practice_retry(browser, url, out, sample):
         assert stored() == records and page.evaluate("u78Data.practice") == records
         expect(dialog.locator(".u78note")).to_have_text(text)
         expect(retry).to_have_count(0)
+        backup_summary(dialog, "本次导出：实践成果 1 条。")
         shot("04-reopened")
 
         # The first submission can be retried without committing a newer draft.
@@ -357,6 +394,7 @@ def exercise_practice_retry(browser, url, out, sample):
         expect(dialog).to_contain_text("本机档案已变化")
         expect(note).to_have_value("最后一次观察，保留本次输入。")
         expect(retry).to_have_count(0)
+        backup_summary(dialog, "本次导出：实践成果 3 条（其中 1 条仅本次会话）。")
         shot("05-conflict")
         assert stored() == records and len(exported()) == 3
         assert page.evaluate("JSON.parse(localStorage.getItem(u78Key)).goal") == 9
@@ -366,4 +404,4 @@ def exercise_practice_retry(browser, url, out, sample):
     finally:
         page.close()
     assert not errors, errors
-    print("PASS mobile: denied practice writes, same record on retry, separate drafts, reload and conflict")
+    print("PASS mobile: denied writes, backup counts vs JSON, same-title deletion, retry, reload and conflict")

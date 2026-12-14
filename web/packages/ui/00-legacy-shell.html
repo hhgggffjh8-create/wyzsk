@@ -2319,9 +2319,22 @@ function u78Open(initial='plan',preferred=null,boardId=null){
  }
  // Drafts belong to this dialog and learning key, not a title or exported record.
  const drafts=new Map(), draftNotice=el('small',{role:'status'});
- function showDraftCount(){
-   draftNotice.hidden=!drafts.size;
-   draftNotice.textContent=drafts.size?'有 '+drafts.size+' 份实践草稿仅在此窗口保留。关闭前请保存，草稿不会导出。':'';
+ const exportSummary=el('small',{id:'u78-practice-summary'});
+ const exportButton=btn('导出个人成长档案 JSON',u78Export);
+ exportButton.setAttribute('aria-describedby',exportSummary.id);
+ function showPracticeCounts(){
+   const draftText=drafts.size?'有 '+drafts.size+' 份实践草稿仅在此窗口保留。关闭前请保存，草稿不会导出。':'';
+   draftNotice.hidden=!draftText;
+   if(draftNotice.textContent!==draftText)draftNotice.textContent=draftText;
+
+   // Count the same rows u78Export serializes, not all plans, notes or drafts.
+   // Session-only submissions are part of that total, not additional records.
+   const total=u78Data.practice.length;
+   const pending=u78Data.practice.filter(item=>u78PendingPractice.has(item)).length;
+   exportSummary.hidden=!total&&!drafts.size;
+   exportSummary.textContent=exportSummary.hidden?'':'本次导出：实践成果 '+total+' 条'+
+     (pending?'（其中 '+pending+' 条仅本次会话）':'')+'。'+
+     (drafts.size?drafts.size+' 份草稿不导出。':'');
  }
  function leave(next){
    if(drafts.size)root.closest('.u78modal')?.u42Close?.();
@@ -2354,7 +2367,7 @@ function u78Open(initial='plan',preferred=null,boardId=null){
      if(note.value)drafts.set(key,note.value);
      else drafts.delete(key);
      if(drafts.size!==count){
-       showDraftCount();
+       showPracticeCounts();
        const selected=packSel.selectedOptions[0];
        if(selected?.value===key)selected.textContent=optionLabel(pack,key);
      }
@@ -2368,7 +2381,6 @@ function u78Open(initial='plan',preferred=null,boardId=null){
      savedEntry=u78Stored?entry:null;
      if(!u78Stored)submitted.set(key,{entry,value:note.value});
      drafts.delete(key);
-     showDraftCount();
    });
    body.append(field('关联知识包',packSel),field('实践成果',note),feedback);
    if(pending){
@@ -2387,7 +2399,6 @@ function u78Open(initial='plan',preferred=null,boardId=null){
    if(keepInput)body.append(btn('继续写下一条',safe(()=>submitted.delete(key))));
    else body.append(btn('保存实践成果',saveNote,pending?'':'primary'));
  }
- showDraftCount();
  const safe=fn=>()=>{try{fn();draw()}catch(e){toast(e.message)}};const openPack=pack=>()=>leave(()=>wk13Read(pack));const label=(k,id)=>`${packageLabel(u78Pack(k))||'已移除/版本变化的知识包'} / ${u78Board(k,id)?.name||id}`;const dt=n=>new Date(n).toLocaleString();const item=(title,sub,...children)=>el('article',{class:'u78item'},el('strong',{text:title}),el('small',{text:sub}),el('div',{class:'u78actions'},...children));
  function draw(){const due=u78Due(),wrong=u78Wrong(),archive=u78Archive();const today=new Date().toDateString(),rated=u78Data.reviews.filter(x=>new Date(x.at).toDateString()===today).length;summary.replaceChildren(...[['今日已复习',rated+'/'+u78Data.goal],['待复习',due.length],['待完成计划',u78Data.plans.filter(x=>!x.done).length],['待订正题目',wrong.length]].map(([t,v])=>el('div',{},el('small',{text:t}),el('strong',{text:String(v)}))));tabs.replaceChildren(...[['plan','学习计划'],['review','掌握与复习'],['wrong','错题'],['practice','实践档案']].map(([k,t])=>btn(t,()=>{tab=k;draw()},tab===k?'primary':'')));body.replaceChildren();status.textContent=u78Stored?'个人档案保存在本机浏览器':u78Conflict?'本机档案已变化，请导出本次会话备份':'档案暂存于会话；若浏览器不允许存储，请导出备份';
  const packSel=selectInput(state.packages.map(x=>{const key=wk13Key(x);return [key,optionLabel(x,key)]}),wk13Key(p),v=>{p=u78Pack(v);bid=p.boards[0]?.id;draw()}),boardSel=selectInput(p.boards.map(b=>[b.id,b.name]),bid,v=>{bid=v;draw()});
@@ -2400,8 +2411,9 @@ function u78Open(initial='plan',preferred=null,boardId=null){
  body.append(el('details',{},el('summary',{text:'全部复习记录（'+u78Data.reviews.length+'）'}),...u78Data.reviews.slice(0,200).map(x=>item(label(x.key,x.id),'下次 '+dt(x.due),btn('移除复习',safe(()=>{u78Data.reviews=u78Data.reviews.filter(y=>y!==x);u78Save()}))))))}
  if(tab==='wrong'){body.append(el('p',{class:'muted',text:'读取原有测试中最近一次未通过的题目；订正请进入原知识包重新作答。历史已订正错题暂不保存。'}));if(!wrong.length)body.append(el('p',{text:'暂无待订正题目'}));for(const {p:pp,q,a} of wrong)body.append(item(q.prompt,packageLabel(pp)+' · 作答 '+a.attempts+' 次',btn('进入知识包订正',openPack(pp))))}
  if(tab==='practice'){practiceForm(p,packSel);body.append(el('h3',{text:'个人实践成果'}));for(const x of u78Data.practice)body.append(item(packageLabel(u78Pack(x.key))||'历史知识包',dt(x.at)+(u78PendingPractice.has(x)?' · 仅本次会话':''),el('p',{class:'u78note',text:x.text}),btn('删除',safe(()=>{if(confirm('删除该实践记录？')){u78Data.practice=u78Data.practice.filter(y=>y.uid!==x.uid);u78Save()}}))));body.append(el('h3',{text:'原有实验记录（'+archive.length+'）'}));for(const {p:pp,e} of archive.slice(0,50))body.append(item(packageLabel(pp)+' / '+e.board,e.time,el('p',{class:'u78note',text:e.note||'参数快照'}),el('details',{},el('summary',{text:'查看参数与输出'}),el('pre',{text:JSON.stringify({variables:e.variables,outputs:e.outputs},null,2)}))));body.append(btn('打开现场记录库',()=>leave(()=>m34Notes())))}
+ showPracticeCounts();
  }
- root.append(summary,tabs,draftNotice,body,status,btn('导出个人成长档案 JSON',u78Export));close=modal('个人学习中心',root,[]);root.closest('.modal').classList.add('u78modal');draw();
+ root.append(summary,tabs,draftNotice,body,status,exportSummary,exportButton);close=modal('个人学习中心',root,[]);root.closest('.modal').classList.add('u78modal');draw();
 }
 const u78Library=m34Launcher;m34Launcher=function(){u78Library();const root=$('.m34home');if(!root)return;const anchor=root.querySelector('.v41mobilesearch')||root.querySelector('.m34hero')||root.firstElementChild;anchor?.after(el('section',{class:'u77continue'},el('div',{class:'grow'},el('strong',{text:'个人学习中心'}),el('small',{text:u78Due().length+' 项待复习 · 学习计划与实践档案'})),btn('打开',()=>u78Open(),'primary u78entry')));};
 const u78More=u77More;u77More=function(p){u78More(p);const root=$('.u77options');if(root)root.prepend(btn('掌握度与复习',()=>u78Open('review',p,u77Resume[wk13Key(p)]),'primary'),btn('学习计划与实践档案',()=>u78Open('plan',p,u77Resume[wk13Key(p)])))};
