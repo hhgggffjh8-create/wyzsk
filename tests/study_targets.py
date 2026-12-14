@@ -1,6 +1,19 @@
-"""Mobile plan and due-review targets: exact board, same-title copies and guardrails."""
+"""Mobile plans, due reviews and practice drafts in the personal learning center."""
+import json
 import re
 from playwright.sync_api import expect
+
+
+def tap(scope, name):
+    scope.get_by_role("button", name=name, exact=True).tap()
+
+
+def import_copy(page, dialog, sample):
+    tap(page, "导入知识包")
+    dialog.get_by_label("选择知识包文件").set_input_files(sample)
+    dialog.get_by_role("checkbox").check()
+    tap(dialog, "导入独立副本")
+    expect(dialog).to_contain_text("已保存到本机")
 
 
 def exercise_targets(browser, url, out, sample):
@@ -8,20 +21,19 @@ def exercise_targets(browser, url, out, sample):
     page.set_default_timeout(15000)
     errors, prompts = [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
+
     def confirm_discard(prompt):
         prompts.append(prompt.message)
         if len(prompts) == 2 and "丢失" in prompt.message:
             prompt.accept()
         else:
             prompt.dismiss()
+
     page.on("dialog", confirm_discard)
     page.goto(url)
     page.wait_for_function('u91Startup.includes("初始化完成")')
     dialog = page.get_by_role("dialog")
     direct = dialog.get_by_role("button", name=re.compile("^打开这页："))
-
-    def tap(scope, name):
-        scope.get_by_role("button", name=name, exact=True).tap()
 
     def shot(name):
         page.screenshot(path=out / f"target-{name}.png", animations="disabled")
@@ -38,11 +50,7 @@ def exercise_targets(browser, url, out, sample):
 
     try:
         for action in ("返回知识馆", "开始学习"):
-            tap(page, "导入知识包")
-            dialog.get_by_label("选择知识包文件").set_input_files(sample)
-            dialog.get_by_role("checkbox").check()
-            tap(dialog, "导入独立副本")
-            expect(dialog).to_contain_text("已保存到本机")
+            import_copy(page, dialog, sample)
             if action == "开始学习":
                 expect(dialog).to_contain_text("本次导入：本机 #")
                 shot("01-copy")
@@ -139,3 +147,90 @@ def exercise_targets(browser, url, out, sample):
     assert not errors, errors
     print("PASS mobile: plan and due review targets, unchanged ratings, reschedule, locks, copies and draft cancellation")
 
+
+
+def exercise_practice(browser, url, out, sample):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+    page.set_default_timeout(15000)
+    errors, prompts = [], []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+    def leave(prompt):
+        prompts.append(prompt.message)
+        if len(prompts) == 3 and "丢失" in prompt.message:
+            prompt.accept()
+        else:
+            prompt.dismiss()
+
+    def shot(name):
+        page.screenshot(path=out / f"practice-{name}.png", animations="disabled")
+
+    page.on("dialog", leave)
+    dialog = page.get_by_role("dialog")
+    package = dialog.locator("select")
+    note = dialog.get_by_label("实践成果")
+    first = "第一次：保持力不变，质量增加一倍。"
+    second = "第二次：保持质量不变，改变力。"
+
+    try:
+        page.goto(url)
+        page.wait_for_function('u91Startup.includes("初始化完成")')
+        for _ in range(2):
+            import_copy(page, dialog, sample)
+            tap(dialog, "返回知识馆")
+        keys = page.evaluate("state.packages.slice(-2).map(wk13Key)")
+        assert len(set(keys)) == 2
+        page.locator(".u78entry").tap()
+        tap(dialog, "实践档案")
+        package.select_option(keys[0])
+        note.fill(first)
+        expect(dialog).to_contain_text("有 1 份实践草稿")
+        shot("01-first")
+        package.select_option(keys[1])
+        expect(note).to_have_value("")
+        note.fill(second)
+        expect(dialog).to_contain_text("有 2 份实践草稿")
+        shot("02-other-copy")
+        tap(dialog, "学习计划")
+        expect(dialog).to_contain_text("有 2 份实践草稿")
+        tap(dialog, "实践档案")
+        expect(note).to_have_value(second)
+        package.select_option(keys[0])
+        expect(note).to_have_value(first)
+        expect(package.locator("option:checked")).to_contain_text("草稿 · 本机 #")
+        shot("03-restored")
+        assert page.evaluate("u78Data.practice.length") == 0
+        tap(dialog, "保存实践成果")
+        expect(note).to_have_value("")
+        expect(dialog).to_contain_text("有 1 份实践草稿")
+        expect(dialog.locator(".u78note")).to_have_text(first)
+        with page.expect_download() as saved:
+            tap(dialog, "导出个人成长档案 JSON")
+        report = json.loads(saved.value.path().read_text(encoding="utf-8"))
+        assert [(x["key"], x["text"]) for x in report["practice"]] == [(keys[0], first)]
+        assert second not in json.dumps(report, ensure_ascii=False)
+        assert second not in page.evaluate("localStorage.getItem(u78Key)")
+        package.select_option(keys[1])
+        expect(note).to_have_value(second)
+        tap(dialog, "打开现场记录库")
+        expect(note).to_have_value(second)
+        tap(dialog, "取消")
+        expect(note).to_have_value(second)
+        assert len(prompts) == 2 and all("丢失" in message for message in prompts)
+        shot("04-cancelled")
+        tap(dialog, "取消")
+        expect(dialog).not_to_be_visible()
+        assert len(prompts) == 3
+        page.locator(".u78entry").tap()
+        tap(dialog, "实践档案")
+        package.select_option(keys[1])
+        expect(note).to_have_value("")
+        expect(dialog.locator(".u78note")).to_have_text(first)
+        shot("05-reopened")
+    except Exception:
+        shot("failure")
+        raise
+    finally:
+        page.close()
+    assert not errors, errors
+    print("PASS mobile: practice drafts isolated by copy, survive tabs, saved-only export and guarded close")
